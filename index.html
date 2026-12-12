@@ -193,6 +193,15 @@ body.pcx main, body.pcx #topbar .wrap { max-width: 1040px; }
 .novbtn { font-size: 12.5px; font-weight: 700; padding: 3px 12px; border-radius: 20px; border: 1px solid var(--accent2); background: transparent; color: var(--accent2); }
 .novlab { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--ink2); }
 .novtxt { min-height: 110px; resize: vertical; font: 400 16px/1.35 var(--body); text-align: left; }
+.novresp { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.novrb { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--fieldb); border-radius: 10px; background: var(--field); color: var(--ink); font-weight: 600; font-size: 15px; }
+.novrb input { width: 20px; height: 20px; accent-color: #6FC9B0; }
+.novrb:has(input:checked) { border-color: var(--accent2); box-shadow: inset 0 0 0 1px var(--accent2); }
+.novfiltros { display: flex; flex-wrap: wrap; gap: 6px; }
+.novf { height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--fieldb); background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; }
+.novf.on { background: var(--accent2); color: #0B2436; border-color: var(--accent2); }
+.novresp-tag { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 10px; background: #1E4A66; color: #EAF2F6; }
+.novresp-tag.r0 { background: #3d3410; color: #F2D06B; } .novresp-tag.r1 { background: #15344a; color: #7cc0ec; } .novresp-tag.r2 { background: #3a2a16; color: #F0B07A; } .novresp-tag.r3 { background: #123B34; color: #6FC9B0; }
 .novurg { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
 .novurg input { width: 22px; height: 22px; }
 .novbanner { display: block; width: 100%; margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--accent2); background: #123B34; color: #EAF2F6; font-weight: 600; text-align: left; }
@@ -2612,9 +2621,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12d';
+const APP_VER = '2026-12-12e';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121230;
+const APP_FECHA = 202612121315;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -2916,25 +2925,37 @@ function enviarCentral(tipo, st, extra) {
 }
 
 /* ---------- Novedades: el que carga pasa un aviso y llega a las compus ---------- */
+const NOV_RESP = ['Electricidad', 'Instrumentación y Control', 'Mecánica', 'Servicios Generales', 'Solo informativo'];
+// equipos que en los avisos van por separado aunque se carguen juntos
+const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'] };
+const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
 function novedadDialogo() {
   if (habBloqueado()) return habPintar();
   const sel = h('select', { class: 'txt', 'aria-label': 'Sector o equipo' }, h('option', { value: 'General' }, 'General'),
-    PLANTAS.map(p => h('optgroup', { label: p.nm }, p.secc.flatMap(gid => { const x = SECC_BY[gid]; return x.ids.length > 1 ? [h('option', { value: x.nm }, x.nm + ' (general)'), ...x.ids.map(id => h('option', { value: BY[id].title }, x.nm + ' · ' + BY[id].title))] : [h('option', { value: x.nm }, x.nm)]; }))));
-  sel.value = OPEN && BY[OPEN] ? (SECC_BY[GRP] && SECC_BY[GRP].ids.length > 1 ? BY[OPEN].title : (SECC_BY[GRP] || {}).nm || 'General') : GRP && SECC_BY[GRP] ? SECC_BY[GRP].nm : 'General';
+    PLANTAS.map(p => h('optgroup', { label: p.nm }, p.secc.flatMap(gid => {
+      const x = SECC_BY[gid], eqs = x.ids.flatMap(novOpciones);
+      return eqs.length > 1 ? [h('option', { value: x.nm }, x.nm + ' (general)'), ...eqs.map(t => h('option', { value: t }, x.nm + ' · ' + t))] : [h('option', { value: x.nm }, x.nm)];
+    }))));
+  const enEq = OPEN && BY[OPEN] ? novOpciones(OPEN) : [];
+  sel.value = enEq.length === 1 && SECC_BY[GRP] && SECC_BY[GRP].ids.length > 1 ? enEq[0] : GRP && SECC_BY[GRP] ? SECC_BY[GRP].nm : 'General';
   if (!sel.value) sel.value = 'General';
+  const resp = h('div', { class: 'novresp', role: 'radiogroup', 'aria-label': 'Quién lo tiene que hacer' }, NOV_RESP.map(r => h('label', { class: 'novrb' }, h('input', { type: 'radio', name: 'novResp', value: r }), h('span', null, r))));
   const txt = h('textarea', { class: 'txt novtxt', rows: '5', maxlength: '1000', placeholder: 'Contá la novedad (ej.: RC#7 con pérdida de aceite en el carter, se avisó a mantenimiento).', 'aria-label': 'Novedad' });
   const urg = h('input', { type: 'checkbox', id: 'novUrg' });
   const err = h('p', { class: 'suerr' });
+  resp.addEventListener('change', () => { err.textContent = ''; });
   const close = () => ovl.remove();
   const enviar = async () => {
     const t = txt.value.trim();
+    const rsel = resp.querySelector('input:checked');
+    if (!rsel) { err.textContent = 'Elegí quién lo tiene que hacer.'; return; }
     if (t.length < 3) { err.textContent = 'Escribí la novedad.'; txt.focus(); return; }
     if (!FB_OK) { err.textContent = 'Sin conexión con el guardado compartido. Abrí la app con señal.'; return; }
     if (!HAB.listo) { busy(true, 'Conectando…'); await Promise.race([HAB_LISTO, new Promise(r => setTimeout(r, 10000))]); busy(false); }
     let ref, p;
     try {
       ref = FDB.collection(KTI_COL).doc();
-      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, urgente: urg.checked, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, urgente: urg.checked, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
       ENVIOS[ref.id] = p;
     } catch (e) { err.textContent = 'No se pudo enviar (' + (e.message || e) + ').'; return; }
     close(); busy(true, 'Enviando novedad…');
@@ -2947,6 +2968,7 @@ function novedadDialogo() {
     h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pasar novedad' },
       h('h2', null, 'Pasar novedad'), h('p', null, 'Llega a las compus con sonido y aviso.'),
       h('label', { class: 'novlab' }, h('span', null, 'Sector / equipo'), sel),
+      h('div', { class: 'novlab' }, h('span', null, '¿Quién lo tiene que hacer?'), resp),
       h('label', { class: 'novlab' }, h('span', null, 'Novedad'), txt),
       h('label', { class: 'novurg' }, urg, h('span', null, 'Urgente')), err,
       h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancelar'),
@@ -4004,12 +4026,12 @@ function novMarcarLeidas() {
 async function avisarNovedades(l) {
   ding();
   const x = l[0];
-  toast((x.urgente ? '¡URGENTE! ' : '') + 'Novedad de ' + (x.operador || 'sin nombre') + ' (' + x.area + '): ' + x.texto.slice(0, 120));
+  toast((x.urgente ? '¡URGENTE! ' : '') + 'Novedad para ' + x.resp + ' (' + x.area + '): ' + x.texto.slice(0, 120));
   if (PC_TAB === 'nov' && !document.hidden) setTimeout(novMarcarLeidas, 1500);
   if (!avisosOn() || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    const opts = { body: x.area + ' · ' + (x.operador || '') + '\n' + x.texto.slice(0, 200), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kti-nov', renotify: true, requireInteraction: x.urgente };
+    const opts = { body: 'Para: ' + x.resp + ' · ' + x.area + ' · ' + (x.operador || '') + '\n' + x.texto.slice(0, 200), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kti-nov', renotify: true, requireInteraction: x.urgente };
     const tit = (x.urgente ? '¡URGENTE! ' : '') + 'Datos KTI: novedad' + (l.length > 1 ? ' (' + l.length + ')' : '');
     if (reg) reg.showNotification(tit, opts); else new Notification(tit, opts);
   } catch (e) {}
@@ -4032,18 +4054,25 @@ function novBanner() {
   return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
     (urg ? '¡URGENTE! ' : '📣 ') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''));
 }
+let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
 function novPanel() {
   const vis = novVisto();
-  const l = NOVS.slice().sort((a, b) => b.ts - a.ts);
+  const todas = NOVS.slice().sort((a, b) => b.ts - a.ts);
+  const l = NOV_FILTRO ? todas.filter(x => x.resp === NOV_FILTRO) : todas;
+  const fbtn = (v, t) => { const n = v ? todas.filter(x => x.resp === v).length : todas.length;
+    return h('button', { type: 'button', class: 'novf' + (NOV_FILTRO === v ? ' on' : ''), 'aria-pressed': String(NOV_FILTRO === v),
+      onclick: () => { NOV_FILTRO = v; lsSet('kti_nov_filtro', v); const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel()); } }, t + ' (' + n + ')'); };
+  const filtros = h('div', { class: 'novfiltros', role: 'group', 'aria-label': 'Filtrar por quién lo tiene que hacer' }, fbtn('', 'Todas'), NOV_RESP.map(r => fbtn(r, r)));
   return h('section', { class: 'xlpanel novpanel', id: 'novPanel' },
     h('div', { class: 'xlph' }, h('div', null, h('h2', null, 'Novedades'), h('p', null, 'Lo que pasan los operadores desde los celulares, lo más nuevo arriba.'))),
+    filtros,
     l.length ? l.map(x => {
       const d = new Date(x.ts);
       return h('article', { class: 'novcard' + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
-        h('div', { class: 'novhd' }, h('b', null, x.area), x.urgente ? h('span', { class: 'sbadge warn' }, 'URGENTE') : null, x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
+        h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), x.urgente ? h('span', { class: 'sbadge warn' }, 'URGENTE') : null, x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
         h('p', { class: 'novtexto' }, x.texto));
-    }) : h('p', { class: 'tmut' }, 'Todavía no hay novedades.'));
+    }) : h('p', { class: 'tmut' }, NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
 }
 function actualizarBadge() {
   if (esMovil()) return;
@@ -4089,7 +4118,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
