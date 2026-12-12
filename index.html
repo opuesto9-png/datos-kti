@@ -184,6 +184,27 @@ body.pcx main, body.pcx #topbar .wrap { max-width: 1040px; }
 .xlbadge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e5484d; color: #fff; font: 700 12px/22px var(--body); text-align: center; box-shadow: 0 0 0 2px var(--sheet); }
 .xlbadge.pop { animation: xlpop .35s ease; }
 @keyframes xlpop { 0% { transform: scale(.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.planta-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 4px 0 16px; }
+.planta-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 150px; padding: 18px; border-radius: 16px; border: 1px solid var(--fieldb); background: var(--sheet); color: inherit; text-align: left; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.planta-tile:active { transform: scale(.985); }
+.planta-tile.pend { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.planta-nm { font-family: var(--head); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: .5px; }
+.planta-det { font-size: 15px; color: var(--ink2); }
+.novbtn { font-size: 12.5px; font-weight: 700; padding: 3px 12px; border-radius: 20px; border: 1px solid var(--accent2); background: transparent; color: var(--accent2); }
+.novlab { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--ink2); }
+.novtxt { min-height: 110px; resize: vertical; font: 400 16px/1.35 var(--body); text-align: left; }
+.novurg { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
+.novurg input { width: 22px; height: 22px; }
+.novbanner { display: block; width: 100%; margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--accent2); background: #123B34; color: #EAF2F6; font-weight: 600; text-align: left; }
+.novbanner.urg { border-color: var(--warn); background: #3a2a16; color: #F6C26B; }
+.novcnt { position: static; margin-left: 8px; }
+.novpanel { display: flex; flex-direction: column; gap: 10px; }
+.novcard { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; }
+.novcard.urg { border-color: var(--warn); }
+.novcard.nueva { box-shadow: inset 3px 0 0 var(--accent2); }
+.novhd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.novmeta { margin-left: auto; font-size: 13px; color: var(--ink2); }
+.novtexto { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .secc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
 .secc-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 132px; padding: 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--sheet); color: inherit; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .12s, box-shadow .12s; }
 .secc-tile:active { transform: scale(.98); }
@@ -801,6 +822,18 @@ const ABLAND_GROUPS = [
   ] },
 ];
 addSheet({ id: 'ablandador', carpeta: 'ABLANDADOR', grp: 'Ablandador', title: 'Ablandador', fluid: 'water', groups: ABLAND_GROUPS });
+// Recorrida: cromatógrafo del Dew Point (presión de los cilindros de gas, en psi)
+const CROMA_GROUPS = [{ t: 'Cromatógrafo Dew Point', f: [
+  num('helio1', 'Helio 1', 'psi'),
+  num('helio2', 'Helio 2', 'psi'),
+  num('nitro', 'Nitrógeno', 'psi'),
+] }];
+addSheet({ id: 'croma', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Cromatógrafo Dew Point', fluid: 'gas', groups: CROMA_GROUPS });
+const AIRE_GROUPS = [{ t: 'Horas de servicio', f: [
+  num('k501a_h', 'K-501A · Horas de servicio', 'h'),
+  num('k501b_h', 'K-501B · Horas de servicio', 'h'),
+] }];
+addSheet({ id: 'aire', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Compresores de aire K-501A / K-501B', fluid: 'steel', groups: AIRE_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
 // addSheet({ id: 'rci', carpeta: 'RCI', grp: 'Seguridad', title: 'Prueba semanal de RCI', fluid: 'fire', groups: RCI_GROUPS, photos: { key: 'fotosRci', max: 6 } });
@@ -818,10 +851,18 @@ const SECCIONES = [
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
+  { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire'], ic: 'clock' },
   { id: 'aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
+// en el celular, primero se elige la planta
+const PLANTAS = [
+  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'aceite', 'ablan'], ic: 'gauge' },
+  { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick'], ic: 'tank' },
+].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
+const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
+const plantaDe = gid => (PLANTAS.find(p => p.secc.includes(gid)) || {}).id || null;
 const seccionDe = id => (SECCIONES.find(x => x.ids.includes(id)) || {}).id || null;
 // Temperaturas de recompresores y TurboExpander: el operador las carga en °C y las planillas Excel las muestran en °F.
 // Cada lectura guarda en "tempC" la lista de campos que se cargaron en °C, así un cambio futuro de esta lista
@@ -1488,7 +1529,7 @@ window.addEventListener('popstate', async e => {
     // "Atrás" con un equipo abierto
     const id = OPEN;
     if (sinGuardar(id)) {
-      try { history.pushState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || '')); } catch (er) {}
+      try { history.pushState({ v: { name: 'home' }, planta: PLANTA, grp: GRP, acc: id }, '', '#/' + (GRP || '')); } catch (er) {}
       if (!(await confirmarSalir(id))) return;
       ignorarPop = true; try { history.back(); } catch (er) { ignorarPop = false; }
     }
@@ -1496,6 +1537,7 @@ window.addEventListener('popstate', async e => {
     return;
   }
   if (view.name === 'home' && GRP && !(e.state && e.state.grp)) { await salirSeccion(true); return; }
+  if (view.name === 'home' && PLANTA && !(e.state && e.state.planta)) { setPlanta(null); render(); window.scrollTo(0, 0); return; }
   accEnHist = false;
   $('#toast').classList.remove('show');
   menuOpen = false;
@@ -1691,6 +1733,10 @@ function renderTop() {
     const bk = h('button', { class: 'back', type: 'button', 'aria-label': 'Volver al inicio', onclick: () => salirSeccion(false) });
     bk.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     w.append(bk, h('h1', null, SECC_BY[GRP].nm), menuIcon(menuOpen));
+  } else if (view.name === 'home' && PLANTA && PLANTA_BY[PLANTA] && modoCarga()) {
+    const bk = h('button', { class: 'back', type: 'button', 'aria-label': 'Volver al inicio', onclick: salirPlanta });
+    bk.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    w.append(bk, h('h1', null, PLANTA_BY[PLANTA].nm), menuIcon(menuOpen));
   } else if (view.name === 'home') {
     w.append(h('span', { class: 'brandtab', onclick: suToque }, 'Datos KTI'), menuIcon(menuOpen));
   } else {
@@ -1713,7 +1759,8 @@ function barraEstado() {
     h('span', { class: 'conn-badge ' + (on ? 'online' : 'offline'), id: 'connBadge' },
       on ? '● Conectado' : '● Sin conexión — se envía al volver la señal'),
     op ? h('button', { class: 'operador-tag', type: 'button', onclick: () => cambiarOperador(), title: 'Cambiar de operador' }, 'Operador: ' + op + ' (cambiar)') : null,
-    FALLIDAS.length ? h('button', { class: 'conn-badge offline fallidas', type: 'button', onclick: reintentarFallidas }, '⚠ ' + FALLIDAS.length + ' sin enviar · reintentar') : null));
+    FALLIDAS.length ? h('button', { class: 'conn-badge offline fallidas', type: 'button', onclick: reintentarFallidas }, '⚠ ' + FALLIDAS.length + ' sin enviar · reintentar') : null,
+    modoCarga() && S && (S.operador || '').trim() ? h('button', { class: 'novbtn', type: 'button', onclick: novedadDialogo }, '✎ Pasar novedad') : null));
 }
 function pintarBarraEstado() { const el = document.getElementById('stbar'); if (el) el.replaceWith(barraEstado()); }
 function renderBottom() {
@@ -1735,6 +1782,9 @@ function fld(label, ctrl) {
 }
 let OPEN = null;
 try { OPEN = sessionStorage.getItem('kti_open') || null; } catch (e) {}
+let PLANTA = null;
+try { PLANTA = sessionStorage.getItem('kti_planta') || null; } catch (e) {}
+function setPlanta(pid) { PLANTA = pid && PLANTA_BY[pid] ? pid : null; try { if (PLANTA) sessionStorage.setItem('kti_planta', PLANTA); else sessionStorage.removeItem('kti_planta'); } catch (e) {} }
 let GRP = null;
 try { GRP = sessionStorage.getItem('kti_grp') || null; } catch (e) {}
 function setGrp(g) { GRP = g && SECC_BY[g] ? g : null; try { if (GRP) sessionStorage.setItem('kti_grp', GRP); else sessionStorage.removeItem('kti_grp'); } catch (e) {} }
@@ -1750,12 +1800,35 @@ function homeView() {
     h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
   document.body.classList.toggle('pcx', !modoCarga());
   const ver = h('p', { class: 'ini-version' }, 'Datos KTI · versión del ' + verFecha(APP_FECHA));
-  if (!esMovil() && !SU) return PC_TAB === 'tend' ? [pcTabs(), tendPanel(), ver] : [hero, pcTabs(), excelPanel(), equiposPanel(), ver];
+  if (!esMovil() && !SU) { if (PC_TAB === 'nov') setTimeout(novMarcarLeidas, 1500); return PC_TAB === 'tend' ? [pcTabs(), novBanner(), tendPanel(), ver] : PC_TAB === 'nov' ? [pcTabs(), novPanel(), ver] : [hero, pcTabs(), novBanner(), excelPanel(), equiposPanel(), ver]; }
   if (OPEN && BY[OPEN] && !GRP) setGrp(seccionDe(OPEN));
+  if (GRP && !PLANTA) setPlanta(plantaDe(GRP));
   if (GRP) return seccionView(SECC_BY[GRP]);
-  const grilla = h('div', { class: 'secc-grid' }, SECCIONES.map(seccTile));
+  if (PLANTA) return [SU ? suBarra() : null, h('div', { class: 'secc-grid' }, PLANTA_BY[PLANTA].secc.map(id => seccTile(SECC_BY[id])))].filter(Boolean);
+  const grilla = h('div', { class: 'planta-grid' }, PLANTAS.map(plantaTile));
   if (SU) return [hero, suBarra(), turno, grilla, excelPanel(), equiposPanel(), ver];
   return [hero, turno, grilla, ver];
+}
+function plantaTile(p) {
+  const est = p.secc.map(id => seccEstado(SECC_BY[id]));
+  const sin = est.reduce((t, e) => t + e.sin, 0), borr = est.reduce((t, e) => t + e.borr, 0);
+  const ic = h('span', { class: 'secc-ic' }); ic.innerHTML = ICONS[p.ic] || ICONS.bolt;
+  const badges = [];
+  if (sin) badges.push(h('span', { class: 'sbadge warn' }, sin + ' sin guardar'));
+  if (borr) badges.push(h('span', { class: 'sbadge borr' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
+  return h('button', { class: 'planta-tile' + (sin ? ' pend' : ''), type: 'button', onclick: () => entrarPlanta(p.id) },
+    ic, h('span', { class: 'planta-nm' }, p.nm), h('span', { class: 'planta-det' }, p.secc.map(id => SECC_BY[id].nm).join(' · ')),
+    badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
+}
+function entrarPlanta(pid) {
+  if (!PLANTA_BY[pid]) return;
+  setPlanta(pid); setGrp(null); setOpen(null); accEnHist = false;
+  try { history.pushState({ v: { name: 'home' }, planta: pid }, '', '#/' + pid); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function salirPlanta() {
+  if (history.state && history.state.planta) { ignorarPop = true; try { history.back(); } catch (e) { ignorarPop = false; } }
+  setPlanta(null); render(); window.scrollTo(0, 0);
 }
 // estado de una sección para su solapa: guardadas hoy, sin guardar, borradores
 function seccEstado(x) {
@@ -1790,13 +1863,14 @@ function entrarSeccion(gid) {
   setGrp(gid);
   setOpen(x.ids.length === 1 ? x.ids[0] : null);
   accEnHist = false;
-  try { history.pushState({ v: { name: 'home' }, grp: gid }, '', '#/' + gid); } catch (e) {}
+  if (!PLANTA) setPlanta(plantaDe(gid));
+  try { history.pushState({ v: { name: 'home' }, planta: PLANTA, grp: gid }, '', '#/' + gid); } catch (e) {}
   render(); window.scrollTo(0, 0);
 }
 // volver a las solapas (botón de arriba o "Atrás" del celular); avisa si quedó algo sin guardar
 async function salirSeccion(desdeHistorial) {
   if (OPEN && sinGuardar(OPEN)) {
-    if (desdeHistorial) { try { history.pushState({ v: { name: 'home' }, grp: GRP, acc: accEnHist ? OPEN : undefined }, '', '#/' + GRP); } catch (e) {} }
+    if (desdeHistorial) { try { history.pushState({ v: { name: 'home' }, planta: PLANTA, grp: GRP, acc: accEnHist ? OPEN : undefined }, '', '#/' + GRP); } catch (e) {} }
     if (!(await confirmarSalir(OPEN))) return;
     if (desdeHistorial) { ignorarPop = true; try { history.back(); } catch (e) { ignorarPop = false; } }
   }
@@ -1861,8 +1935,8 @@ async function toggleAcc(id) {
   // con un equipo abierto, "Atrás" del celular lo cierra (y avisa si hay datos sin guardar) en vez de salir de la app
   try {
     if (!cerrando && view.name === 'home') {
-      if (accEnHist) history.replaceState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || ''));
-      else { history.pushState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || '')); accEnHist = true; }
+      if (accEnHist) history.replaceState({ v: { name: 'home' }, planta: PLANTA, grp: GRP, acc: id }, '', '#/' + (GRP || ''));
+      else { history.pushState({ v: { name: 'home' }, planta: PLANTA, grp: GRP, acc: id }, '', '#/' + (GRP || '')); accEnHist = true; }
     } else if (cerrando && accEnHist) { accEnHist = false; ignorarPop = true; history.back(); }
   } catch (e) {}
   render(true);
@@ -1873,7 +1947,7 @@ async function toggleAcc(id) {
 }
 // desde el menú lateral: abre ese equipo en el inicio
 function abrirEquipo(id) {
-  setOpen(id); setGrp(seccionDe(id));
+  setOpen(id); setGrp(seccionDe(id)); setPlanta(plantaDe(GRP));
   go({ name: 'home' }, view.name === 'home' ? 'replace' : undefined);
   const el = $('#acc-' + id);
   if (el) el.scrollIntoView({ block: 'start' });
@@ -2538,9 +2612,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12b';
+const APP_VER = '2026-12-12d';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121130;
+const APP_FECHA = 202612121230;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -2841,6 +2915,44 @@ function enviarCentral(tipo, st, extra) {
   } catch (e) { console.error(e); return null; }
 }
 
+/* ---------- Novedades: el que carga pasa un aviso y llega a las compus ---------- */
+function novedadDialogo() {
+  if (habBloqueado()) return habPintar();
+  const sel = h('select', { class: 'txt', 'aria-label': 'Sector o equipo' }, h('option', { value: 'General' }, 'General'),
+    PLANTAS.map(p => h('optgroup', { label: p.nm }, p.secc.flatMap(gid => { const x = SECC_BY[gid]; return x.ids.length > 1 ? [h('option', { value: x.nm }, x.nm + ' (general)'), ...x.ids.map(id => h('option', { value: BY[id].title }, x.nm + ' · ' + BY[id].title))] : [h('option', { value: x.nm }, x.nm)]; }))));
+  sel.value = OPEN && BY[OPEN] ? (SECC_BY[GRP] && SECC_BY[GRP].ids.length > 1 ? BY[OPEN].title : (SECC_BY[GRP] || {}).nm || 'General') : GRP && SECC_BY[GRP] ? SECC_BY[GRP].nm : 'General';
+  if (!sel.value) sel.value = 'General';
+  const txt = h('textarea', { class: 'txt novtxt', rows: '5', maxlength: '1000', placeholder: 'Contá la novedad (ej.: RC#7 con pérdida de aceite en el carter, se avisó a mantenimiento).', 'aria-label': 'Novedad' });
+  const urg = h('input', { type: 'checkbox', id: 'novUrg' });
+  const err = h('p', { class: 'suerr' });
+  const close = () => ovl.remove();
+  const enviar = async () => {
+    const t = txt.value.trim();
+    if (t.length < 3) { err.textContent = 'Escribí la novedad.'; txt.focus(); return; }
+    if (!FB_OK) { err.textContent = 'Sin conexión con el guardado compartido. Abrí la app con señal.'; return; }
+    if (!HAB.listo) { busy(true, 'Conectando…'); await Promise.race([HAB_LISTO, new Promise(r => setTimeout(r, 10000))]); busy(false); }
+    let ref, p;
+    try {
+      ref = FDB.collection(KTI_COL).doc();
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, urgente: urg.checked, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      ENVIOS[ref.id] = p;
+    } catch (e) { err.textContent = 'No se pudo enviar (' + (e.message || e) + ').'; return; }
+    close(); busy(true, 'Enviando novedad…');
+    const res = await esperarEnvio(ref.id, navigator.onLine === false ? 300 : 7000);
+    busy(false);
+    if (res.error) { await ask('No se envió la novedad', motivoEnvio(res.error), [{ id: 'ok', label: 'Entendido', kind: 'primary' }]); return; }
+    toast(res.cola ? 'Sin señal: la novedad queda en ' + habEste().toLowerCase() + ' y se envía sola cuando haya señal.' : 'Novedad enviada a la compu.');
+  };
+  const ovl = h('div', { class: 'ovl', onclick: e => { if (e.target === ovl) close(); } },
+    h('div', { class: 'dlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pasar novedad' },
+      h('h2', null, 'Pasar novedad'), h('p', null, 'Llega a las compus con sonido y aviso.'),
+      h('label', { class: 'novlab' }, h('span', null, 'Sector / equipo'), sel),
+      h('label', { class: 'novlab' }, h('span', null, 'Novedad'), txt),
+      h('label', { class: 'novurg' }, urg, h('span', null, 'Urgente')), err,
+      h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancelar'),
+        h('button', { class: 'btn primary', type: 'button', onclick: enviar }, 'Enviar'))));
+  document.body.append(ovl); txt.focus();
+}
 /* ---- lado compu principal ---- */
 const nNuevos = () => RECIB.filter(r => !BAJADOS.has(r.id)).length;
 const tituloEnvio = r => r.tipo === 'informe' ? 'Informe completo' : ((BY[r.sheetId] && BY[r.sheetId].title) || 'Planilla');
@@ -2854,7 +2966,7 @@ function iniciarRecibidos() {
   recibUnsub = FDB.collection(KTI_COL).orderBy('clientTs', 'desc').limit(300).onSnapshot(snap => {
     const antes = new Set(RECIB.map(r => r.id));
     RECIB = [];
-    snap.forEach(d => RECIB.push(Object.assign({ id: d.id }, d.data())));
+    snap.forEach(d => { const r = d.data(); if (r.tipo !== 'aviso') RECIB.push(Object.assign({ id: d.id }, r)); });
     recibErr = ''; recibListo = true;
     if (!recibPrimera) {
       const nuevos = RECIB.filter(r => !antes.has(r.id) && !BAJADOS.has(r.id));
@@ -3559,6 +3671,35 @@ function hojaFrickDia(wb, nombre, dia, de) {
   const ops = [...new Set(eqs.flatMap(([id]) => de(id)).map(x => x.operador).filter(Boolean))];
   xcell(ws, r, 2, 'Fecha: ' + dia.split('-').reverse().join('/') + (ops.length ? '   ·   Operador: ' + ops.join(', ') : ''), { border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { size: 9, color: { argb: 'FF555555' } } });
 }
+/* Recorrida: una tabla por equipo, una fila por lectura del día */
+function hojaRecorridaDia(wb, nombre, dia, lect) {
+  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }] });
+  ws.getColumn(1).width = 2; [10, 15, 15, 15, 24].forEach((w, i) => ws.getColumn(2 + i).width = w);
+  ws.getRow(1).height = 34;
+  xmerge(ws, 1, 2, 1, 5, 'RECORRIDA', { font: { bold: true, size: 16 }, border: false, align: { horizontal: 'left', vertical: 'middle' } });
+  ws.addImage(logoId(wb), { tl: { col: 5.1, row: 0.1 }, ext: { width: 140, height: 41 }, editAs: 'oneCell' });
+  xcell(ws, 2, 2, fDate(dia), { numFmt: 'dddd d/mm/yyyy', border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { bold: true, size: 11 } });
+  const bloques = [
+    ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
+    ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
+  ];
+  let r = 4;
+  bloques.forEach(([id, titulo, cols, fmt]) => {
+    const last = 2 + cols.length + 1;
+    ws.getRow(r).height = 20; ws.getRow(r + 1).height = 30;
+    xmerge(ws, r, 2, r, last, titulo, { font: { bold: true, size: 11 }, fill: 'FFDDEBF7', border: 'medium' });
+    [['Hora'], ...cols, ['Operador']].forEach(([t], i) => xs(ws, r + 1, 2 + i, t, { font: { bold: true, size: 10 }, fill: 'FF9BE3E3', border: 'medium', align: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
+    const l = lect.filter(x => x.sheetId === id), nf = Math.max(l.length, 2);
+    for (let i = 0; i < nf; i++) {
+      const x = l[i], rr = r + 2 + i, v = x ? x.v : {};
+      ws.getRow(rr).height = 20;
+      xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
+      cols.forEach(([, k], j) => xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt }));
+      xs(ws, rr, 3 + cols.length, x ? x.operador : null, { font: { size: 9 } });
+    }
+    r += 2 + nf + 2;
+  });
+}
 /* ---- armado y descarga ---- */
 const XL_SECC = [
   { id: 'rec', label: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'] },
@@ -3568,6 +3709,7 @@ const XL_SECC = [
   { id: 'mc', label: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'] },
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
   { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
+  { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire'] },
 ];
 async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
@@ -3589,6 +3731,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'aceite') hojaAceiteDia(wb, nom, dia, delDia);
       else if (sec.id === 'ablan') hojaAblandadorDia(wb, nom, dia, delDia);
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
+      else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
     // abrir en el día de hoy (o el último con lecturas)
@@ -3603,7 +3746,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], recorrida: ['clock', 'Cromatógrafo · compresores de aire K-501'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
@@ -3612,7 +3755,7 @@ function xlUltima(sc) {
   return 'Última lectura: ' + dia + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
 /* ---------- Tendencias (solo en la compu): TurboExpander, tanques y recompresores en el tiempo ---------- */
-let PC_TAB = lsGet('kti_pctab', 'excel') === 'tend' ? 'tend' : 'excel';
+let PC_TAB = ['tend', 'nov'].includes(lsGet('kti_pctab', 'excel')) ? lsGet('kti_pctab', 'excel') : 'excel';
 const TEND = { per: lsGet('kti_tend_per', '7d'), lect: null, cargando: false, error: '', turboVar: lsGet('kti_tend_turbo', 'rpm'), tank: null, ts: 0 };
 const TEND_IDS = ['rc4', 'rc7', 'rc8', 'rc9', 'turbo', 'tanques'];
 const TEND_PER = [['24h', '24 h'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Mes']];
@@ -3621,7 +3764,7 @@ const TEND_RC = [['rc4', 'RC#4', 't_d_der'], ['rc7', 'RC#7', 't_d_der'], ['rc8',
 function pcTabs() {
   const tab = (id, l) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(PC_TAB === id), class: 'pctab' + (PC_TAB === id ? ' on' : ''),
     onclick: () => { PC_TAB = id; lsSet('kti_pctab', id); if (id === 'tend') tendCargar(); render(true); } }, l);
-  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Planillas Excel'), tab('tend', 'Tendencias'));
+  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Planillas Excel'), tab('tend', 'Tendencias'), pcTabNov());
 }
 async function tendCargar(forzar) {
   if (TEND.cargando || !FB_OK) return;
@@ -3848,7 +3991,60 @@ function ding() {
     o.connect(g); g.connect(AUDIO.destination); o.start(t + dt); o.stop(t + dt + 0.5);
   });
 }
-function totalNuevas() { return XL_SECC.reduce((t, sc) => t + xlNuevos(sc), 0); }
+function totalNuevas() { return XL_SECC.reduce((t, sc) => t + xlNuevos(sc), 0) + novNoLeidas(); }
+let NOVS = [];
+const novVisto = () => +lsGet('kti_nov_visto', '0') || 0;
+function novNoLeidas() { if (!lsGet('kti_nov_visto', '')) lsSet('kti_nov_visto', String(Date.now())); return NOVS.filter(x => x.ts > novVisto()).length; }
+function novMarcarLeidas() {
+  const m = NOVS.reduce((t, x) => Math.max(t, x.ts), 0); if (m > novVisto()) lsSet('kti_nov_visto', String(m));
+  actualizarBadge();
+  const t = document.getElementById('pcTabNov'); if (t) t.replaceWith(pcTabNov());
+  const b = document.getElementById('novBanner'); if (b) b.replaceWith(novBanner());
+}
+async function avisarNovedades(l) {
+  ding();
+  const x = l[0];
+  toast((x.urgente ? '¡URGENTE! ' : '') + 'Novedad de ' + (x.operador || 'sin nombre') + ' (' + x.area + '): ' + x.texto.slice(0, 120));
+  if (PC_TAB === 'nov' && !document.hidden) setTimeout(novMarcarLeidas, 1500);
+  if (!avisosOn() || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    const opts = { body: x.area + ' · ' + (x.operador || '') + '\n' + x.texto.slice(0, 200), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kti-nov', renotify: true, requireInteraction: x.urgente };
+    const tit = (x.urgente ? '¡URGENTE! ' : '') + 'Datos KTI: novedad' + (l.length > 1 ? ' (' + l.length + ')' : '');
+    if (reg) reg.showNotification(tit, opts); else new Notification(tit, opts);
+  } catch (e) {}
+}
+function pintarNov() {
+  actualizarBadge();
+  const t = document.getElementById('pcTabNov'); if (t) t.replaceWith(pcTabNov());
+  const b = document.getElementById('novBanner'); if (b) b.replaceWith(novBanner());
+  const p = document.getElementById('novPanel'); if (p) { p.replaceWith(novPanel()); if (!document.hidden) setTimeout(novMarcarLeidas, 1500); }
+}
+function pcTabNov() {
+  const n = novNoLeidas();
+  return h('button', { type: 'button', role: 'tab', id: 'pcTabNov', 'aria-selected': String(PC_TAB === 'nov'), class: 'pctab' + (PC_TAB === 'nov' ? ' on' : ''),
+    onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } }, 'Novedades', n ? h('span', { class: 'xlbadge novcnt' }, String(n)) : null);
+}
+function novBanner() {
+  const l = NOVS.filter(x => x.ts > novVisto());
+  if (!l.length) return h('div', { id: 'novBanner', hidden: true });
+  const urg = l.some(x => x.urgente);
+  return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
+    (urg ? '¡URGENTE! ' : '📣 ') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''));
+}
+function novPanel() {
+  const vis = novVisto();
+  const l = NOVS.slice().sort((a, b) => b.ts - a.ts);
+  return h('section', { class: 'xlpanel novpanel', id: 'novPanel' },
+    h('div', { class: 'xlph' }, h('div', null, h('h2', null, 'Novedades'), h('p', null, 'Lo que pasan los operadores desde los celulares, lo más nuevo arriba.'))),
+    l.length ? l.map(x => {
+      const d = new Date(x.ts);
+      return h('article', { class: 'novcard' + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
+        h('div', { class: 'novhd' }, h('b', null, x.area), x.urgente ? h('span', { class: 'sbadge warn' }, 'URGENTE') : null, x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
+          h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
+        h('p', { class: 'novtexto' }, x.texto));
+    }) : h('p', { class: 'tmut' }, 'Todavía no hay novedades.'));
+}
 function actualizarBadge() {
   if (esMovil()) return;
   const n = totalNuevas();
@@ -3891,13 +4087,18 @@ function xlIniciar() {
   let primera = true, antes = new Set();
   xlUnsub = FDB.collection(KTI_COL).orderBy('clientTs', 'desc').limit(400).onSnapshot(snap => {
     XL_ENV = [];
-    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' }); });
+    NOVS = [];
+    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
       if (nuevas.length && PC_TAB === 'tend') tendCargar(true);
+      const novNuevas = NOVS.filter(x => !antes.has(x.id));
+      if (novNuevas.length) avisarNovedades(novNuevas);
     }
-    primera = false; antes = new Set(XL_ENV.map(x => x.id));
+    primera = false; antes = new Set([...XL_ENV.map(x => x.id), ...NOVS.map(x => x.id)]);
+    pintarNov();
     pintarXL();
   }, e => console.error(e));
 }
