@@ -1120,6 +1120,10 @@ addSheet({ id: 'taus', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'TK austra
 const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
   num('v300_l', 'V-300 · Nivel de glicol nuevo', 'L'),
 ] }];
+// KTI: compresores de aire (Atlas Copco y K-001): en servicio y presión
+const AIREKTI_EQ = [['ac1', 'Atlas Copco'], ['k001', 'K-001']];
+const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'psi')] }));
+addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
 addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
@@ -1139,13 +1143,14 @@ const SECCIONES = [
   { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
   { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'], ic: 'clock' },
+  { id: 'airekti', corto: 'Aire', nm: 'Compresores de aire', ids: ['airekti'], ic: 'fan' },
   { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
 const PLANTAS = [
-  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'aceite', 'ablan'], ic: 'gauge' },
+  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'aceite', 'ablan'], ic: 'gauge' },
   { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick'], ic: 'tank' },
 ].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
 const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
@@ -2925,9 +2930,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12i';
+const APP_VER = '2026-12-12k';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121700;
+const APP_FECHA = 202612121830;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3231,7 +3236,7 @@ function enviarCentral(tipo, st, extra) {
 /* ---------- Novedades: el que carga pasa un aviso y llega a las compus ---------- */
 const NOV_RESP = ['Electricidad', 'Instrumentación y Control', 'Mecánica', 'Servicios Generales', 'Solo informativo'];
 // equipos que en los avisos van por separado aunque se carguen juntos
-const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'] };
+const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'], airekti: ['Compresor de aire Atlas Copco', 'Compresor de aire K-001'] };
 const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
 // criticidad del aviso: medio (ámbar), alto (amarillo), urgente (rojo)
 const NOV_CRIT = [{ v: 'medio', l: 'Medio' }, { v: 'alto', l: 'Alto' }, { v: 'urgente', l: 'Urgente' }];
@@ -4036,6 +4041,38 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
     r += 2 + nf + 2;
   });
 }
+// Compresores de aire KTI: una fila por lectura, estado y presión de cada compresor
+function hojaAireKtiDia(wb, nombre, dia, lect) {
+  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }] });
+  const nc = 2 + AIREKTI_EQ.length * 2 + 1;
+  ws.getColumn(1).width = 2; ws.getColumn(2).width = 10;
+  AIREKTI_EQ.forEach((e, i) => { ws.getColumn(3 + i * 2).width = 15; ws.getColumn(4 + i * 2).width = 13; });
+  ws.getColumn(nc).width = 24;
+  ws.getRow(1).height = 34;
+  xmerge(ws, 1, 2, 1, nc - 1, 'COMPRESORES DE AIRE · KTI', { font: { bold: true, size: 16 }, border: false, align: { horizontal: 'left', vertical: 'middle' } });
+  ws.addImage(logoId(wb), { tl: { col: nc - 1 + 0.1, row: 0.1 }, ext: { width: 140, height: 41 }, editAs: 'oneCell' });
+  xcell(ws, 2, 2, fDate(dia), { numFmt: 'dddd d/mm/yyyy', border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { bold: true, size: 11 } });
+  const r = 4, hd = { font: { bold: true, size: 10 }, fill: 'FF9BE3E3', border: 'medium', align: { horizontal: 'center', vertical: 'middle', wrapText: true } };
+  ws.getRow(r).height = 20; ws.getRow(r + 1).height = 28;
+  xmerge(ws, r, 2, r + 1, 2, 'Hora', hd);
+  AIREKTI_EQ.forEach(([, t], i) => {
+    xmerge(ws, r, 3 + i * 2, r, 4 + i * 2, t, { font: { bold: true, size: 11 }, fill: 'FFDDEBF7', border: 'medium', align: { horizontal: 'center', vertical: 'middle' } });
+    xs(ws, r + 1, 3 + i * 2, 'Estado', hd); xs(ws, r + 1, 4 + i * 2, 'Presión (psi)', hd);
+  });
+  xmerge(ws, r, nc, r + 1, nc, 'Operador', hd);
+  const l = lect.filter(x => x.sheetId === 'airekti'), nf = Math.max(l.length, 2);
+  for (let i = 0; i < nf; i++) {
+    const x = l[i], rr = r + 2 + i, v = x ? x.v : {};
+    ws.getRow(rr).height = 20;
+    xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
+    AIREKTI_EQ.forEach(([k], j) => {
+      const on = x && v[k + '_serv'];
+      xs(ws, rr, 3 + j * 2, x ? (on ? 'En servicio' : 'Fuera de servicio') : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } });
+      xs(ws, rr, 4 + j * 2, x ? xval(v[k + '_p']) : null, { numFmt: '#,##0.#' });
+    });
+    xs(ws, rr, nc, x ? x.operador : null, { font: { size: 9 } });
+  }
+}
 /* ---- armado y descarga ---- */
 const XL_SECC = [
   { id: 'rec', label: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'] },
@@ -4045,6 +4082,7 @@ const XL_SECC = [
   { id: 'mc', label: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'] },
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
   { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
+  { id: 'airekti', label: 'Compresores de aire', ids: ['airekti'] },
   { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'] },
 ];
 async function bajarExcel(sec) {
@@ -4068,6 +4106,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'ablan') hojaAblandadorDia(wb, nom, dia, delDia);
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
+      else if (sec.id === 'airekti') hojaAireKtiDia(wb, nom, dia, delDia);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
     // abrir en el día de hoy (o el último con lecturas)
@@ -4082,7 +4121,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
