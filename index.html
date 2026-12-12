@@ -1089,6 +1089,17 @@ const AIRE_GROUPS = [{ t: 'Horas de servicio', f: [
   num('k501b_h', 'K-501B · Horas de servicio', 'h'),
 ] }];
 addSheet({ id: 'aire', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Compresores de aire K-501A / K-501B', fluid: 'steel', groups: AIRE_GROUPS });
+// Tanque australiano: nivel en % de cada lado
+const TAUS_GROUPS = [{ t: 'Nivel del tanque australiano', f: [
+  num('taus_sur', 'Lado sur', '%', { max: 100 }),
+  num('taus_norte', 'Lado norte', '%', { max: 100 }),
+] }];
+addSheet({ id: 'taus', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'TK australiano', fluid: 'water', groups: TAUS_GROUPS });
+// V-300: nivel de glicol nuevo, en litros
+const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
+  num('v300_l', 'V-300 · Nivel de glicol nuevo', 'L'),
+] }];
+addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
 // addSheet({ id: 'rci', carpeta: 'RCI', grp: 'Seguridad', title: 'Prueba semanal de RCI', fluid: 'fire', groups: RCI_GROUPS, photos: { key: 'fotosRci', max: 6 } });
@@ -1106,7 +1117,7 @@ const SECCIONES = [
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
-  { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire'], ic: 'clock' },
+  { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'], ic: 'clock' },
   { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
@@ -2893,9 +2904,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12g';
+const APP_VER = '2026-12-12h';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121500;
+const APP_FECHA = 202612121600;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3976,6 +3987,8 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
   const bloques = [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
     ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
+    ['taus', 'TK australiano · nivel', [['Lado sur (%)', 'taus_sur'], ['Lado norte (%)', 'taus_norte']], '0.#"%"'],
+    ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
   ];
   let r = 4;
   bloques.forEach(([id, titulo, cols, fmt]) => {
@@ -4003,7 +4016,7 @@ const XL_SECC = [
   { id: 'mc', label: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'] },
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
   { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
-  { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire'] },
+  { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'] },
 ];
 async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
@@ -4040,7 +4053,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], recorrida: ['clock', 'Cromatógrafo · compresores de aire K-501'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
