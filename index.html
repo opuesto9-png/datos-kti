@@ -202,6 +202,9 @@ body.pcx main, body.pcx #topbar .wrap { max-width: 1040px; }
 .novf.on { background: var(--accent2); color: #0B2436; border-color: var(--accent2); }
 .novresp-tag { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 10px; background: #1E4A66; color: #EAF2F6; }
 .novresp-tag.r0 { background: #3d3410; color: #F2D06B; } .novresp-tag.r1 { background: #15344a; color: #7cc0ec; } .novresp-tag.r2 { background: #3a2a16; color: #F0B07A; } .novresp-tag.r3 { background: #123B34; color: #6FC9B0; }
+.novacc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.novpie { display: flex; justify-content: flex-end; margin-top: 6px; }
+.novpie .link { color: var(--accent2); padding: 6px 2px; }
 .novurg { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-weight: 600; }
 .novurg input { width: 22px; height: 22px; }
 .novbanner { display: block; width: 100%; margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--accent2); background: #123B34; color: #EAF2F6; font-weight: 600; text-align: left; }
@@ -2621,9 +2624,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12e';
+const APP_VER = '2026-12-12f';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121315;
+const APP_FECHA = 202612121400;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4015,8 +4018,40 @@ function ding() {
 }
 function totalNuevas() { return XL_SECC.reduce((t, sc) => t + xlNuevos(sc), 0) + novNoLeidas(); }
 let NOVS = [];
+const novActivas = () => NOVS.filter(x => !x.arch);
+// limpiar: las novedades se archivan (dejan de verse en todas las compus) y se pueden recuperar
+let NOV_OCULTAS = new Set(); try { NOV_OCULTAS = new Set(JSON.parse(lsGet('kti_nov_ocultas', '[]'))); } catch (e) {}
+let NOV_VER_ARCH = false;
+async function novArchivar(ids, archivar) {
+  if (!ids.length) return;
+  busy(true, archivar ? 'Limpiando…' : 'Recuperando…');
+  let ok = true;
+  try {
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = FDB.batch();
+      ids.slice(i, i + 400).forEach(id => b.update(FDB.collection(KTI_COL).doc(id), archivar ? { archivada: true, archivadaTs: Date.now(), archivadaPor: (S.operador || '').trim() } : { archivada: false }));
+      await Promise.race([b.commit(), new Promise((_, j) => setTimeout(() => j({ code: 'timeout' }), 10000))]);
+    }
+  } catch (e) { console.error(e); ok = false; }
+  busy(false);
+  if (!ok) {
+    // sin permiso o sin señal: se limpia solo en esta compu
+    ids.forEach(id => archivar ? NOV_OCULTAS.add(id) : NOV_OCULTAS.delete(id));
+    lsSet('kti_nov_ocultas', JSON.stringify([...NOV_OCULTAS].slice(-2000)));
+    toast(archivar ? 'No se pudo limpiar en todas las compus: quedó limpio solo en esta.' : 'Recuperada en esta compu.');
+  } else toast(archivar ? (ids.length === 1 ? 'Novedad archivada.' : ids.length + ' novedades archivadas.') : 'Novedad recuperada.');
+  NOVS.forEach(x => { if (ids.includes(x.id)) x.arch = archivar; });
+  novMarcarLeidas(); pintarNov();
+}
+async function novLimpiarTodo() {
+  const l = novActivas().filter(x => !NOV_FILTRO || x.resp === NOV_FILTRO);
+  if (!l.length) return toast('No hay novedades para limpiar.');
+  const r = await ask('¿Limpiar ' + (l.length === 1 ? 'la novedad' : 'las ' + l.length + ' novedades') + (NOV_FILTRO ? ' de ' + NOV_FILTRO : '') + '?',
+    'Dejan de verse en las compus. No se borran: quedan en "Ver archivadas" por si hace falta recuperarlas.', [{ id: 'no', label: 'Cancelar' }, { id: 'si', label: 'Limpiar', kind: 'primary' }]);
+  if (r === 'si') novArchivar(l.map(x => x.id), true);
+}
 const novVisto = () => +lsGet('kti_nov_visto', '0') || 0;
-function novNoLeidas() { if (!lsGet('kti_nov_visto', '')) lsSet('kti_nov_visto', String(Date.now())); return NOVS.filter(x => x.ts > novVisto()).length; }
+function novNoLeidas() { if (!lsGet('kti_nov_visto', '')) lsSet('kti_nov_visto', String(Date.now())); return novActivas().filter(x => x.ts > novVisto()).length; }
 function novMarcarLeidas() {
   const m = NOVS.reduce((t, x) => Math.max(t, x.ts), 0); if (m > novVisto()) lsSet('kti_nov_visto', String(m));
   actualizarBadge();
@@ -4048,7 +4083,7 @@ function pcTabNov() {
     onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } }, 'Novedades', n ? h('span', { class: 'xlbadge novcnt' }, String(n)) : null);
 }
 function novBanner() {
-  const l = NOVS.filter(x => x.ts > novVisto());
+  const l = novActivas().filter(x => x.ts > novVisto());
   if (!l.length) return h('div', { id: 'novBanner', hidden: true });
   const urg = l.some(x => x.urgente);
   return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
@@ -4057,22 +4092,28 @@ function novBanner() {
 let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
 function novPanel() {
   const vis = novVisto();
-  const todas = NOVS.slice().sort((a, b) => b.ts - a.ts);
+  const nArch = NOVS.filter(x => x.arch).length;
+  if (!nArch) NOV_VER_ARCH = false;
+  const todas = NOVS.filter(x => x.arch === NOV_VER_ARCH).sort((a, b) => b.ts - a.ts);
   const l = NOV_FILTRO ? todas.filter(x => x.resp === NOV_FILTRO) : todas;
   const fbtn = (v, t) => { const n = v ? todas.filter(x => x.resp === v).length : todas.length;
     return h('button', { type: 'button', class: 'novf' + (NOV_FILTRO === v ? ' on' : ''), 'aria-pressed': String(NOV_FILTRO === v),
       onclick: () => { NOV_FILTRO = v; lsSet('kti_nov_filtro', v); const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel()); } }, t + ' (' + n + ')'); };
   const filtros = h('div', { class: 'novfiltros', role: 'group', 'aria-label': 'Filtrar por quién lo tiene que hacer' }, fbtn('', 'Todas'), NOV_RESP.map(r => fbtn(r, r)));
   return h('section', { class: 'xlpanel novpanel', id: 'novPanel' },
-    h('div', { class: 'xlph' }, h('div', null, h('h2', null, 'Novedades'), h('p', null, 'Lo que pasan los operadores desde los celulares, lo más nuevo arriba.'))),
+    h('div', { class: 'xlph' }, h('div', null, h('h2', null, NOV_VER_ARCH ? 'Novedades archivadas' : 'Novedades'), h('p', null, NOV_VER_ARCH ? 'Las que se limpiaron. Podés recuperar cualquiera.' : 'Lo que pasan los operadores desde los celulares, lo más nuevo arriba.')),
+      h('div', { class: 'novacc' },
+        !NOV_VER_ARCH && l.length ? h('button', { type: 'button', class: 'btn small', onclick: novLimpiarTodo }, NOV_FILTRO ? 'Limpiar ' + NOV_FILTRO : 'Limpiar todo') : null,
+        nArch || NOV_VER_ARCH ? h('button', { type: 'button', class: 'btn small', onclick: () => { NOV_VER_ARCH = !NOV_VER_ARCH; const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel()); } }, NOV_VER_ARCH ? '← Volver a las actuales' : 'Ver archivadas (' + nArch + ')') : null)),
     filtros,
     l.length ? l.map(x => {
       const d = new Date(x.ts);
       return h('article', { class: 'novcard' + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
         h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), x.urgente ? h('span', { class: 'sbadge warn' }, 'URGENTE') : null, x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
-        h('p', { class: 'novtexto' }, x.texto));
-    }) : h('p', { class: 'tmut' }, NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
+        h('p', { class: 'novtexto' }, x.texto),
+        h('div', { class: 'novpie' }, h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
+    }) : h('p', { class: 'tmut' }, NOV_VER_ARCH ? 'No hay novedades archivadas' + (NOV_FILTRO ? ' para ' + NOV_FILTRO : '') + '.' : NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
 }
 function actualizarBadge() {
   if (esMovil()) return;
@@ -4118,7 +4159,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
