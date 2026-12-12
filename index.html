@@ -184,6 +184,21 @@ body.pcx main, body.pcx #topbar .wrap { max-width: 1040px; }
 .xlbadge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e5484d; color: #fff; font: 700 12px/22px var(--body); text-align: center; box-shadow: 0 0 0 2px var(--sheet); }
 .xlbadge.pop { animation: xlpop .35s ease; }
 @keyframes xlpop { 0% { transform: scale(.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.secc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+.secc-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 132px; padding: 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--sheet); color: inherit; text-align: left; box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .12s, box-shadow .12s; }
+.secc-tile:active { transform: scale(.98); }
+.secc-tile:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+.secc-tile.pend { border-color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.secc-ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--field); color: var(--accent2); border: 1px solid var(--fieldb); }
+.secc-ic svg { width: 26px; height: 26px; }
+.secc-nm { font-family: var(--head); font-weight: 700; font-size: clamp(17px, 4.8vw, 21px); line-height: 1.1; overflow-wrap: anywhere; max-width: 100%; }
+.secc-det { font-size: 14px; color: var(--ink2); }
+.secc-det.ok { color: var(--ok); font-weight: 600; }
+.secc-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.sbadge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.sbadge.warn { background: #3a2a16; color: #F0B07A; }
+.sbadge.borr { background: #15344a; color: #7cc0ec; }
+.secc-hint { margin: 2px 2px 10px; color: var(--ink2); font-size: 14px; }
 .acc-grp { margin: 0 0 14px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; overflow: clip; }
 .acc { border-top: 1px solid var(--rule); scroll-margin-top: 66px; }
 .acc .aitem { border-top: 0; }
@@ -795,6 +810,17 @@ SHEETS.forEach(sh => { sh.multi = SHEETS.filter(x => x.carpeta === sh.carpeta).l
 const DRIVE_ROOT = 'DATOS';
 const BY = Object.fromEntries(SHEETS.map(s => [s.id, s]));
 const GROUP_ORDER = [...new Set(SHEETS.map(s => s.grp))];
+// Pantalla de inicio: una solapa por sección; al tocarla se abre su pantalla de carga
+const SECCIONES = [
+  { id: 'rec', nm: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'], ic: 'gauge' },
+  { id: 'turbo', nm: 'TurboExpander', ids: ['turbo'], ic: 'fan' },
+  { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
+  { id: 'mc', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
+  { id: 'aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
+  { id: 'ablan', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
+].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
+const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
+const seccionDe = id => (SECCIONES.find(x => x.ids.includes(id)) || {}).id || null;
 // Temperaturas de recompresores y TurboExpander: el operador las carga en °C y las planillas Excel las muestran en °F.
 // Cada lectura guarda en "tempC" la lista de campos que se cargaron en °C, así un cambio futuro de esta lista
 // no altera las lecturas ya guardadas. Las anteriores a esto estaban todas en °F.
@@ -1460,13 +1486,14 @@ window.addEventListener('popstate', async e => {
     // "Atrás" con un equipo abierto
     const id = OPEN;
     if (sinGuardar(id)) {
-      try { history.pushState({ v: { name: 'home' }, acc: id }, '', '#/'); } catch (er) {}
+      try { history.pushState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || '')); } catch (er) {}
       if (!(await confirmarSalir(id))) return;
       ignorarPop = true; try { history.back(); } catch (er) { ignorarPop = false; }
     }
     accEnHist = false; setOpen(null); render(true);
     return;
   }
+  if (view.name === 'home' && GRP && !(e.state && e.state.grp)) { await salirSeccion(true); return; }
   accEnHist = false;
   $('#toast').classList.remove('show');
   menuOpen = false;
@@ -1501,6 +1528,7 @@ function render(keep) {
 }
 /* ---------- Panel de navegación ---------- */
 const ICONS = {
+  fan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C12 6 13.5 3.5 16 3.5c1.6 0 2.5 1.3 2 2.7-.8 2.1-3.4 3.3-6 3.6M14.2 12c3.8 0 6.3 1.5 6.3 4 0 1.6-1.3 2.5-2.7 2-2.1-.8-3.3-3.4-3.6-6M12 14.2c0 3.8-1.5 6.3-4 6.3-1.6 0-2.5-1.3-2-2.7.8-2.1 3.4-3.3 6-3.6M9.8 12C6 12 3.5 10.5 3.5 8c0-1.6 1.3-2.5 2.7-2 2.1.8 3.3 3.4 3.6 6"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -1657,7 +1685,11 @@ function closeMenu() { if (menuOpen) { menuOpen = false; renderTop(); } }
 function menuGo(v, mode) { go(v, mode); }
 function renderTop() {
   const w = h('div', { class: 'wrap' });
-  if (view.name === 'home') {
+  if (view.name === 'home' && GRP && SECC_BY[GRP] && modoCarga()) {
+    const bk = h('button', { class: 'back', type: 'button', 'aria-label': 'Volver al inicio', onclick: () => salirSeccion(false) });
+    bk.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+    w.append(bk, h('h1', null, SECC_BY[GRP].nm), menuIcon(menuOpen));
+  } else if (view.name === 'home') {
     w.append(h('span', { class: 'brandtab', onclick: suToque }, 'Datos KTI'), menuIcon(menuOpen));
   } else {
     const sh = view.name === 'sheet' ? BY[view.id] : null;
@@ -1701,6 +1733,9 @@ function fld(label, ctrl) {
 }
 let OPEN = null;
 try { OPEN = sessionStorage.getItem('kti_open') || null; } catch (e) {}
+let GRP = null;
+try { GRP = sessionStorage.getItem('kti_grp') || null; } catch (e) {}
+function setGrp(g) { GRP = g && SECC_BY[g] ? g : null; try { if (GRP) sessionStorage.setItem('kti_grp', GRP); else sessionStorage.removeItem('kti_grp'); } catch (e) {} }
 function setOpen(id) { OPEN = id && BY[id] ? id : null; try { if (OPEN) sessionStorage.setItem('kti_open', OPEN); else sessionStorage.removeItem('kti_open'); } catch (e) {} }
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function homeView() {
@@ -1714,8 +1749,61 @@ function homeView() {
   document.body.classList.toggle('pcx', !modoCarga());
   const ver = h('p', { class: 'ini-version' }, 'Datos KTI · versión del ' + verFecha(APP_FECHA));
   if (!esMovil() && !SU) return PC_TAB === 'tend' ? [pcTabs(), tendPanel(), ver] : [hero, pcTabs(), excelPanel(), equiposPanel(), ver];
-  if (SU) return [hero, suBarra(), turno, ...GROUP_ORDER.map(accGroup), excelPanel(), equiposPanel(), ver];
-  return [hero, turno, ...GROUP_ORDER.map(accGroup), ver];
+  if (OPEN && BY[OPEN] && !GRP) setGrp(seccionDe(OPEN));
+  if (GRP) return seccionView(SECC_BY[GRP]);
+  const grilla = h('div', { class: 'secc-grid' }, SECCIONES.map(seccTile));
+  if (SU) return [hero, suBarra(), turno, grilla, excelPanel(), equiposPanel(), ver];
+  return [hero, turno, grilla, ver];
+}
+// estado de una sección para su solapa: guardadas hoy, sin guardar, borradores
+function seccEstado(x) {
+  const hoy = stampOf(new Date()).fecha.slice(0, 10);
+  let hoyN = 0, sin = 0, borr = 0;
+  x.ids.forEach(id => {
+    const sh = BY[id], g = S.guardadas && S.guardadas[id];
+    if (g && g.fecha && g.fecha.slice(0, 10) === hoy) hoyN++;
+    if (sh.kind !== 'list' && sheetHasData(S, sh)) { if (S.borr && S.borr[id]) borr++; else sin++; }
+  });
+  return { hoyN, sin, borr };
+}
+function seccTile(x) {
+  const e = seccEstado(x), n = x.ids.length;
+  const ic = h('span', { class: 'secc-ic' }); ic.innerHTML = ICONS[x.ic] || ICONS.bolt;
+  const badges = [];
+  if (e.sin) badges.push(h('span', { class: 'sbadge warn' }, e.sin + ' sin guardar'));
+  if (e.borr) badges.push(h('span', { class: 'sbadge borr' }, e.borr + (e.borr === 1 ? ' borrador' : ' borradores')));
+  const det = n > 1 ? (e.hoyN ? e.hoyN + ' de ' + n + ' guardados hoy' : n + ' equipos') : (e.hoyN ? 'Guardado hoy' : 'Sin guardar hoy');
+  return h('button', { class: 'secc-tile' + (e.sin ? ' pend' : ''), type: 'button', onclick: () => entrarSeccion(x.id) },
+    ic, h('span', { class: 'secc-nm' }, x.nm), h('span', { class: 'secc-det' + (n > 1 ? (e.hoyN === n ? ' ok' : '') : (e.hoyN ? ' ok' : '')) }, det),
+    badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
+}
+// pantalla de una sección: sus equipos para cargar (si tiene uno solo, se abre directo)
+function seccionView(x) {
+  if (x.ids.length === 1 && OPEN !== x.ids[0]) setOpen(x.ids[0]);
+  const lista = h('section', { class: 'acc-grp secc-lista' }, x.ids.map(id => accItem(BY[id])));
+  return [SU ? suBarra() : null, x.ids.length > 1 ? h('p', { class: 'secc-hint' }, 'Tocá un equipo para cargar sus datos.') : null, lista].filter(Boolean);
+}
+function entrarSeccion(gid) {
+  const x = SECC_BY[gid]; if (!x) return;
+  setGrp(gid);
+  setOpen(x.ids.length === 1 ? x.ids[0] : null);
+  accEnHist = false;
+  try { history.pushState({ v: { name: 'home' }, grp: gid }, '', '#/' + gid); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+// volver a las solapas (botón de arriba o "Atrás" del celular); avisa si quedó algo sin guardar
+async function salirSeccion(desdeHistorial) {
+  if (OPEN && sinGuardar(OPEN)) {
+    if (desdeHistorial) { try { history.pushState({ v: { name: 'home' }, grp: GRP, acc: accEnHist ? OPEN : undefined }, '', '#/' + GRP); } catch (e) {} }
+    if (!(await confirmarSalir(OPEN))) return;
+    if (desdeHistorial) { ignorarPop = true; try { history.back(); } catch (e) { ignorarPop = false; } }
+  }
+  if (!desdeHistorial) {
+    const pasos = (history.state && history.state.grp ? 1 : 0) + (accEnHist ? 1 : 0);
+    if (pasos) { ignorarPop = true; try { history.go(-pasos); } catch (e) { ignorarPop = false; } }
+  }
+  accEnHist = false; setOpen(null); setGrp(null);
+  render(); window.scrollTo(0, 0);
 }
 function accGroup(g) {
   const items = SHEETS.filter(s => s.grp === g);
@@ -1765,13 +1853,14 @@ async function confirmarSalir(id) {
 let accEnHist = false, ignorarPop = false;
 async function toggleAcc(id) {
   const cerrando = OPEN === id;
+  if (cerrando && GRP && SECC_BY[GRP] && SECC_BY[GRP].ids.length === 1) return salirSeccion(false);
   if (OPEN && OPEN !== id || cerrando) { if (sinGuardar(OPEN) && !(await confirmarSalir(OPEN))) return; }
   setOpen(cerrando ? null : id);
   // con un equipo abierto, "Atrás" del celular lo cierra (y avisa si hay datos sin guardar) en vez de salir de la app
   try {
     if (!cerrando && view.name === 'home') {
-      if (accEnHist) history.replaceState({ v: { name: 'home' }, acc: id }, '', '#/');
-      else { history.pushState({ v: { name: 'home' }, acc: id }, '', '#/'); accEnHist = true; }
+      if (accEnHist) history.replaceState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || ''));
+      else { history.pushState({ v: { name: 'home' }, grp: GRP, acc: id }, '', '#/' + (GRP || '')); accEnHist = true; }
     } else if (cerrando && accEnHist) { accEnHist = false; ignorarPop = true; history.back(); }
   } catch (e) {}
   render(true);
@@ -1782,7 +1871,7 @@ async function toggleAcc(id) {
 }
 // desde el menú lateral: abre ese equipo en el inicio
 function abrirEquipo(id) {
-  setOpen(id);
+  setOpen(id); setGrp(seccionDe(id));
   go({ name: 'home' }, view.name === 'home' ? 'replace' : undefined);
   const el = $('#acc-' + id);
   if (el) el.scrollIntoView({ block: 'start' });
@@ -2447,9 +2536,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-11-05c';
+const APP_VER = '2026-12-12a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202611051700;
+const APP_FECHA = 202612121100;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
