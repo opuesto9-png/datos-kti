@@ -608,7 +608,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .novrb input { accent-color: #3DDBB4; }
 .novresp-tag { border-radius: 6px; font-weight: 700; font-size: 11px; background: #1A2830; color: var(--ink); }
 .novresp-tag.r0 { background: rgba(199,155,255,.1); color: #C79BFF; } .novresp-tag.r1 { background: rgba(106,183,255,.1); color: #6AB7FF; }
-.novresp-tag.r2 { background: rgba(245,180,81,.1); color: #F5B451; } .novresp-tag.r3 { background: rgba(61,219,180,.1); color: #3DDBB4; }
+.novresp-tag.r2 { background: rgba(181,227,106,.1); color: #B5E36A; } .novresp-tag.r3 { background: rgba(61,219,180,.1); color: #3DDBB4; }
 
 /* compu */
 body.pcx main, body.pcx #topbar .wrap, body.pcx .stbar .stwrap { max-width: 1440px; }
@@ -706,6 +706,27 @@ body.pcx main { padding: 18px 20px 40px; }
 .tkbtns button.on { background: rgba(61,219,180,.12); color: var(--ok); border-color: rgba(61,219,180,.45); }
 .ttank, .tgrid > * { border-top-color: var(--rule); }
 .tgrid .tgh { color: var(--ink3); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
+
+/* criticidad de avisos: medio ámbar, alto amarillo, urgente rojo */
+:root { --c-medio: #FF9F43; --c-alto: #F5D547; --c-urgente: #FF5A4E; }
+.novcrit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.novcb { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 10px; border: 1px solid #263740; background: #0B1318; color: var(--ink); font-weight: 600; font-size: 15px; cursor: pointer; --cc: var(--c-medio); }
+.novcb.c-alto { --cc: var(--c-alto); } .novcb.c-urgente { --cc: var(--c-urgente); }
+.novcb input { position: absolute; opacity: 0; pointer-events: none; }
+.novcb i { width: 11px; height: 11px; border-radius: 50%; background: var(--cc); }
+.novcb:has(input:checked) { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 16%, #0B1318); color: var(--cc); box-shadow: inset 0 0 0 1px var(--cc); }
+.novcb:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kcrit { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font: 700 11px var(--body); letter-spacing: .4px; text-transform: uppercase; --cc: var(--c-medio); color: var(--cc); background: color-mix(in srgb, var(--cc) 13%, transparent); border: 1px solid color-mix(in srgb, var(--cc) 45%, transparent); }
+.kcrit::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cc); }
+.kcrit.c-alto { --cc: var(--c-alto); } .kcrit.c-urgente { --cc: var(--c-urgente); }
+.novcard.crit-medio { border-color: color-mix(in srgb, var(--c-medio) 45%, transparent); box-shadow: inset 3px 0 0 var(--c-medio); }
+.novcard.crit-alto { border-color: color-mix(in srgb, var(--c-alto) 45%, transparent); box-shadow: inset 3px 0 0 var(--c-alto); }
+.novcard.crit-urgente { border-color: color-mix(in srgb, var(--c-urgente) 55%, transparent); box-shadow: inset 3px 0 0 var(--c-urgente); }
+.novbanner.nb-medio { border-color: color-mix(in srgb, var(--c-medio) 50%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--c-medio) 14%, transparent), transparent); }
+.novbanner.nb-medio .nbdot { background: var(--c-medio); box-shadow: 0 0 10px var(--c-medio); }
+.novbanner.nb-alto { border-color: color-mix(in srgb, var(--c-alto) 50%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--c-alto) 14%, transparent), transparent); }
+.novbanner.nb-alto .nbdot { background: var(--c-alto); box-shadow: 0 0 10px var(--c-alto); }
+.kv.ama { color: var(--c-alto); }
 </style>
 </head>
 <body>
@@ -2904,9 +2925,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12h';
+const APP_VER = '2026-12-12i';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121600;
+const APP_FECHA = 202612121700;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3212,6 +3233,11 @@ const NOV_RESP = ['Electricidad', 'Instrumentación y Control', 'Mecánica', 'Se
 // equipos que en los avisos van por separado aunque se carguen juntos
 const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'] };
 const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
+// criticidad del aviso: medio (ámbar), alto (amarillo), urgente (rojo)
+const NOV_CRIT = [{ v: 'medio', l: 'Medio' }, { v: 'alto', l: 'Alto' }, { v: 'urgente', l: 'Urgente' }];
+const NOV_CRIT_N = { '': 0, medio: 1, alto: 2, urgente: 3 };
+const critDe = x => (x && x.crit) || (x && x.urgente ? 'urgente' : '');
+const critTag = x => { const c = critDe(x), o = NOV_CRIT.find(k => k.v === c); return o ? h('span', { class: 'kcrit c-' + c }, o.l) : null; };
 function novedadDialogo() {
   if (habBloqueado()) return habPintar();
   const sel = h('select', { class: 'txt', 'aria-label': 'Sector o equipo' }, h('option', { value: 'General' }, 'General'),
@@ -3224,21 +3250,24 @@ function novedadDialogo() {
   if (!sel.value) sel.value = 'General';
   const resp = h('div', { class: 'novresp', role: 'radiogroup', 'aria-label': 'Quién lo tiene que hacer' }, NOV_RESP.map(r => h('label', { class: 'novrb' }, h('input', { type: 'radio', name: 'novResp', value: r }), h('span', null, r))));
   const txt = h('textarea', { class: 'txt novtxt', rows: '5', maxlength: '1000', placeholder: 'Contá la novedad (ej.: RC#7 con pérdida de aceite en el carter, se avisó a mantenimiento).', 'aria-label': 'Novedad' });
-  const urg = h('input', { type: 'checkbox', id: 'novUrg' });
+  const crit = h('div', { class: 'novcrit', role: 'radiogroup', 'aria-label': 'Criticidad' }, NOV_CRIT.map(k => h('label', { class: 'novcb c-' + k.v }, h('input', { type: 'radio', name: 'novCrit', value: k.v }), h('i', { 'aria-hidden': 'true' }), h('span', null, k.l))));
   const err = h('p', { class: 'suerr' });
   resp.addEventListener('change', () => { err.textContent = ''; });
+  crit.addEventListener('change', () => { err.textContent = ''; });
   const close = () => ovl.remove();
   const enviar = async () => {
     const t = txt.value.trim();
     const rsel = resp.querySelector('input:checked');
     if (!rsel) { err.textContent = 'Elegí quién lo tiene que hacer.'; return; }
+    const csel = crit.querySelector('input:checked');
+    if (!csel) { err.textContent = 'Elegí la criticidad: medio, alto o urgente.'; return; }
     if (t.length < 3) { err.textContent = 'Escribí la novedad.'; txt.focus(); return; }
     if (!FB_OK) { err.textContent = 'Sin conexión con el guardado compartido. Abrí la app con señal.'; return; }
     if (!HAB.listo) { busy(true, 'Conectando…'); await Promise.race([HAB_LISTO, new Promise(r => setTimeout(r, 10000))]); busy(false); }
     let ref, p;
     try {
       ref = FDB.collection(KTI_COL).doc();
-      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, urgente: urg.checked, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
       ENVIOS[ref.id] = p;
     } catch (e) { err.textContent = 'No se pudo enviar (' + (e.message || e) + ').'; return; }
     close(); busy(true, 'Enviando novedad…');
@@ -3253,7 +3282,7 @@ function novedadDialogo() {
       h('label', { class: 'novlab' }, h('span', null, 'Sector / equipo'), sel),
       h('div', { class: 'novlab' }, h('span', null, '¿Quién lo tiene que hacer?'), resp),
       h('label', { class: 'novlab' }, h('span', null, 'Novedad'), txt),
-      h('label', { class: 'novurg' }, urg, h('span', null, 'Urgente')), err,
+      h('div', { class: 'novlab' }, h('span', null, 'Criticidad'), crit), err,
       h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancelar'),
         h('button', { class: 'btn primary', type: 'button', onclick: enviar }, 'Enviar'))));
   document.body.append(ovl); txt.focus();
@@ -4265,13 +4294,13 @@ function pcKpis() {
   const hoy = new Date().toDateString();
   const cargas = XL_ENV.filter(x => x.ts && new Date(x.ts).toDateString() === hoy).length;
   const nuevas = XL_SECC.reduce((t, sc) => t + xlNuevos(sc), 0), secN = XL_SECC.filter(sc => xlNuevos(sc)).length;
-  const nl = novActivas().filter(x => x.ts > novVisto()), urg = nl.filter(x => x.urgente).length;
+  const nl = novActivas().filter(x => x.ts > novVisto()), urg = nl.filter(x => critDe(x) === 'urgente').length, alto = nl.filter(x => critDe(x) === 'alto').length;
   const eq = (EQUIPOS || []).filter(p => p.ts && Date.now() - p.ts < 7 * 24 * 3600e3), on = eq.filter(p => !p.cerrada && Date.now() - p.ts < 10 * 60e3).length;
   const k = (l, v, sub, c) => h('div', { class: 'kpi' }, h('span', { class: 'k-lbl' }, l), h('span', { class: 'kv ' + (c || '') }, v), h('span', { class: 'ks' }, sub));
   return h('div', { class: 'kpis', id: 'pcKpis' },
     k('Cargas hoy', String(cargas), 'lecturas recibidas'),
     k('Para descargar', String(nuevas), nuevas ? 'en ' + secN + (secN === 1 ? ' sección' : ' secciones') : 'todo bajado', nuevas ? 'amb' : ''),
-    k('Novedades', String(nl.length), nl.length ? (urg ? urg + ' urgente' + (urg > 1 ? 's' : '') : 'sin leer') : 'nada nuevo', urg ? 'red' : nl.length ? 'amb' : ''),
+    k('Novedades', String(nl.length), nl.length ? (urg ? urg + ' urgente' + (urg > 1 ? 's' : '') : alto ? alto + ' alta' + (alto > 1 ? 's' : '') : 'sin leer') : 'nada nuevo', urg ? 'red' : alto ? 'ama' : nl.length ? 'amb' : ''),
     k('Equipos', on + '/' + eq.length, 'en línea ahora', on ? 'teal' : ''));
 }
 function pintarKpis() { const el = document.getElementById('pcKpis'); if (el) el.replaceWith(pcKpis()); }
@@ -4286,7 +4315,7 @@ function pcLado() {
     h('span', { class: 'ladv' + (p.verKti >= APP_FECHA ? '' : ' vieja') }, p.verKti >= APP_FECHA ? 'al día' : 'vieja')));
   const nv = novActivas().sort((a, b) => b.ts - a.ts).slice(0, 4).map(x => { const d = new Date(x.ts);
     return h('button', { type: 'button', class: 'ladnov', onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
-      h('span', { class: 'kchips' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), x.urgente ? h('span', { class: 'kchip red' }, 'Urgente') : null),
+      h('span', { class: 'kchips' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), critTag(x)),
       h('span', { class: 'ladtx' }, x.area + ': ' + x.texto.slice(0, 90) + (x.texto.length > 90 ? '…' : '')),
       h('small', null, (x.operador ? x.operador + ' · ' : '') + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()))); });
   return h('aside', { class: 'pclado', id: 'pcLado' },
@@ -4414,13 +4443,13 @@ function novMarcarLeidas() {
 async function avisarNovedades(l) {
   ding();
   const x = l[0];
-  toast((x.urgente ? '¡URGENTE! ' : '') + 'Novedad para ' + x.resp + ' (' + x.area + '): ' + x.texto.slice(0, 120));
+  toast((critDe(x) ? 'Criticidad ' + critDe(x).toUpperCase() + ' · ' : '') + 'Novedad para ' + x.resp + ' (' + x.area + '): ' + x.texto.slice(0, 120));
   if (PC_TAB === 'nov' && !document.hidden) setTimeout(novMarcarLeidas, 1500);
   if (!avisosOn() || !document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    const opts = { body: 'Para: ' + x.resp + ' · ' + x.area + ' · ' + (x.operador || '') + '\n' + x.texto.slice(0, 200), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kti-nov', renotify: true, requireInteraction: x.urgente };
-    const tit = (x.urgente ? '¡URGENTE! ' : '') + 'Datos KTI: novedad' + (l.length > 1 ? ' (' + l.length + ')' : '');
+    const opts = { body: 'Para: ' + x.resp + ' · ' + x.area + ' · ' + (x.operador || '') + '\n' + x.texto.slice(0, 200), icon: 'icon-192.png', badge: 'icon-192.png', tag: 'kti-nov', renotify: true, requireInteraction: NOV_CRIT_N[critDe(x)] >= 2 };
+    const tit = (critDe(x) ? critDe(x).toUpperCase() + ' · ' : '') + 'Datos KTI: novedad' + (l.length > 1 ? ' (' + l.length + ')' : '');
     if (reg) reg.showNotification(tit, opts); else new Notification(tit, opts);
   } catch (e) {}
 }
@@ -4438,9 +4467,11 @@ function pcTabNov() {
 function novBanner() {
   const l = novActivas().filter(x => x.ts > novVisto());
   if (!l.length) return h('div', { id: 'novBanner', hidden: true });
-  const urg = l.some(x => x.urgente);
-  return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
-    h('span', { class: 'nbdot', 'aria-hidden': 'true' }), (urg ? '¡URGENTE! ' : '') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''), h('span', { class: 'nbver' }, 'Ver novedades →'));
+  const top = l.slice().sort((a, b) => (NOV_CRIT_N[critDe(b)] - NOV_CRIT_N[critDe(a)]) || (b.ts - a.ts))[0], cmax = critDe(top);
+  l[0] = top;
+  const urg = cmax === 'urgente';
+  return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (cmax ? ' nb-' + cmax : '') + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
+    h('span', { class: 'nbdot', 'aria-hidden': 'true' }), (cmax ? (urg ? '¡URGENTE! ' : cmax.toUpperCase() + ' · ') : '') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''), h('span', { class: 'nbver' }, 'Ver novedades →'));
 }
 let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
 function novPanel() {
@@ -4461,8 +4492,8 @@ function novPanel() {
     filtros,
     l.length ? l.map(x => {
       const d = new Date(x.ts);
-      return h('article', { class: 'novcard' + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
-        h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), x.urgente ? h('span', { class: 'sbadge warn' }, 'URGENTE') : null, x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
+      return h('article', { class: 'novcard' + (critDe(x) ? ' crit-' + critDe(x) : '') + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
+        h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), critTag(x), x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
         h('p', { class: 'novtexto' }, x.texto),
         h('div', { class: 'novpie' }, h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
@@ -4512,7 +4543,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente, operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
