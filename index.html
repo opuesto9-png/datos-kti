@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B2436">
+<meta name="theme-color" content="#090F13">
 <title>Datos KTI</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Datos KTI">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
   /* Colores Fluxus (mismos que la app de Pozos) */
@@ -463,6 +463,249 @@ body.has-bb #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
   .btn:active, .aitem:active, .hturno:active, .nd-quick button:active, .segb:active, .menubtn:active { transform: none; }
   .acc-body { animation: none; }
 }
+
+/* ===== Skin "Sala de control" (A+) · dic. 2026 ===== */
+:root {
+  --bg: #090F13; --sheet: #0F181E; --ink: #E8EEF1; --ink2: #8DA0AA; --ink3: #5B6E78; --rule: #1B2830;
+  --field: #0B1318; --fieldb: #263740; --navy: #090F13; --onnavy: #E8EEF1;
+  --primary: #3DDBB4; --onprimary: #062019; --focus: #3DDBB4; --accent2: #3DDBB4; --dim: #13222A;
+  --ok: #3DDBB4; --bad: #FF6B5E; --warn: #F5B451; --blue: #6AB7FF; --steel: #6E8592;
+  --head: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --lift: inset 0 1px 0 rgba(255,255,255,.04), 0 12px 30px -18px rgba(0,0,0,.85);
+  --surf: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--sheet);
+}
+body { background: radial-gradient(110% 420px at 50% -80px, rgba(61,219,180,.09), transparent 70%) no-repeat, var(--bg); font-size: 16px; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: linear-gradient(rgba(148,178,194,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(148,178,194,.03) 1px, transparent 1px); background-size: 24px 24px; -webkit-mask-image: linear-gradient(#000, transparent 60%); mask-image: linear-gradient(#000, transparent 60%); }
+.k-lbl { font: 600 10.5px/1.2 var(--body); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink3); }
+.k-sec { display: block; margin: 20px 2px 10px; }
+.led { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(61,219,180,.15), 0 0 10px rgba(61,219,180,.6); }
+.led.off { background: var(--ink3); box-shadow: none; }
+.conn-badge.offline .led { background: var(--bad); box-shadow: 0 0 0 3px rgba(255,107,94,.15); }
+.kchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kchip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; font: 600 11px var(--body); border: 1px solid #2A3B45; color: var(--ink2); }
+.kchip.mono { font-family: var(--mono); font-weight: 500; }
+.kchip.amb { color: var(--warn); border-color: rgba(245,180,81,.4); }
+.kchip.red { color: var(--bad); border-color: rgba(255,107,94,.45); background: rgba(255,107,94,.08); }
+.in input, .prog, .cnt, .tbig, .xlul, .kv, .pcnt, .ini-version { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* barra superior */
+#topbar { background: rgba(9,15,19,.86); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); box-shadow: 0 1px 0 var(--rule); }
+#topbar h1 { font: 700 18px/1.1 var(--head); letter-spacing: .1px; }
+.brandtab { flex: 1; align-self: center; margin: 0; padding: 0; gap: 12px; background: none; border: 0; border-radius: 0; font: inherit; color: var(--ink); }
+.brandtab .bt { display: flex; flex-direction: column; min-width: 0; }
+.brandtab .bt b { font: 700 17px/1.1 var(--head); }
+.brandtab .bt small { font: 600 10.5px var(--body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink3); }
+.kmark { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #062019; background: linear-gradient(145deg, #4BE6C0, #1E9C80); box-shadow: 0 6px 18px -6px rgba(61,219,180,.6); }
+.menubtn, .back { width: 42px; height: 42px; border-radius: 12px; border: 1px solid #22323B; background: #131F26; color: var(--ink); }
+.back { margin-left: 0; }
+.menubtn:active, .menubtn.on { background: #1A2830; }
+.prog { font-size: 13px; color: var(--ink2); padding: 4px 8px; border: 1px solid #22323B; border-radius: 8px; }
+.stbar { border-top: 0; }
+.stbar .stwrap { padding: 0 14px 10px; gap: 8px; }
+.conn-badge { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 8px; font: 600 12.5px var(--body); letter-spacing: 0; border: 1px solid var(--rule); background: rgba(255,255,255,.025); }
+.conn-badge.online { background: rgba(255,255,255,.025); color: #9FEBD7; }
+.conn-badge.offline { background: rgba(255,107,94,.08); color: #FFB3AA; border-color: rgba(255,107,94,.35); }
+.operador-tag { height: 28px; border-radius: 8px; font: 500 12.5px var(--body); color: var(--ink2); border-color: var(--rule); background: rgba(255,255,255,.025); }
+.novbtn { height: 28px; border-radius: 8px; padding: 0 12px; font: 600 12.5px var(--body); border-color: rgba(245,180,81,.45); color: var(--warn); background: rgba(245,180,81,.06); }
+.mdot, .qbadge { background: var(--warn); color: #1a1205; }
+
+/* menú lateral */
+#navdrawer, .nd-body { background: var(--sheet); }
+.nd-head { background: #0B1318; border-bottom: 1px solid var(--rule); }
+.nd-quick, .nd-foot { background: var(--bg); }
+.nd-quick button { border: 1px solid #22323B; background: #131F26; border-radius: 12px; }
+.aitem:active { background: #131F26; }
+
+/* inicio del celu */
+.tcardk { display: flex; align-items: center; gap: 16px; width: 100%; margin: 4px 0 0; padding: 16px; border-radius: 16px; border: 1px solid var(--rule); background: var(--surf); box-shadow: var(--lift); color: var(--ink); text-align: left; }
+.tcardk:active { transform: scale(.985); }
+.tring { flex: none; line-height: 0; }
+.tring .tr1 { fill: var(--ink); font: 600 20px var(--mono); }
+.tring .tr2 { fill: var(--ink3); font: 500 11px var(--mono); }
+.tck { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tct { font: 600 19px/1.2 var(--body); }
+.tcs { font-size: 13.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcs.falta { color: var(--warn); }
+.tck .kchips { margin-top: 4px; }
+.planta-grid { gap: 12px; margin: 0 0 14px; }
+.planta-tile { min-height: 0; gap: 12px; padding: 16px 16px 14px; border-radius: 16px; border: 1px solid var(--rule); border-left: 2px solid var(--ok); background: var(--surf); box-shadow: var(--lift); }
+.planta-tile.pt-dew { border-left-color: var(--blue); }
+.planta-tile.pend { border-color: rgba(245,180,81,.5); border-left-color: var(--warn); box-shadow: var(--lift); }
+.ptop { display: flex; align-items: center; gap: 10px; width: 100%; }
+.planta-nm { flex: 1; font: 700 22px/1 var(--head); letter-spacing: .4px; }
+.pcnt { font-size: 13px; color: var(--ink2); }
+.pcnt b { color: var(--ink); }
+.pchev { color: var(--ink3); line-height: 0; }
+.pbars { display: grid; gap: 6px; width: 100%; }
+.pbar { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pbar-t { display: block; height: 4px; border-radius: 2px; background: rgba(148,178,194,.14); overflow: hidden; }
+.pbar-t i { display: block; height: 100%; border-radius: 2px; background: var(--ok); }
+.pt-dew .pbar-t i { background: var(--blue); }
+.pbar.warn .pbar-t i { background: var(--warn); }
+.pbar-l { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pbar.cero .pbar-l { color: var(--ink3); }
+.pbar.warn .pbar-l { color: var(--warn); }
+.sbadge { border-radius: 6px; font-weight: 600; font-size: 11.5px; }
+.sbadge.warn { background: rgba(245,180,81,.1); color: var(--warn); }
+.sbadge.borr { background: rgba(106,183,255,.1); color: var(--blue); }
+.secc-tile { border-radius: 16px; border-color: var(--rule); background: var(--surf); box-shadow: var(--lift); min-height: 128px; }
+.secc-tile.pend { border-color: rgba(245,180,81,.55); box-shadow: var(--lift); }
+.secc-ic { border-radius: 11px; background: rgba(61,219,180,.08); border-color: rgba(61,219,180,.2); color: var(--ok); }
+.secc-nm { font: 600 clamp(15px, 4.2vw, 17px)/1.15 var(--head); overflow-wrap: break-word; letter-spacing: -.1px; }
+.secc-det { font-size: 13px; }
+.ini-version { color: var(--ink3); font-size: 11px; }
+.hturno { border-radius: 14px; border-color: var(--rule); background: var(--surf); }
+
+/* carga de datos */
+.acc-grp { border-radius: 16px; border-color: var(--rule); background: var(--surf); box-shadow: var(--lift); }
+.acc.open > .aitem { background: #131F26; box-shadow: inset 2px 0 0 var(--ok); }
+.acc-body { background: transparent; padding: 12px 10px 14px; }
+.anm { font-weight: 600; font-size: 16px; }
+.grp { border-radius: 14px; border: 1px solid var(--rule); border-left: 2px solid var(--fl, var(--steel)); background: var(--surf); box-shadow: var(--lift); padding: 2px 14px 6px; }
+.grp h3 { font: 600 11px/1.3 var(--body); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink2); margin: 14px 0 6px; }
+.row { border-bottom-color: var(--rule); padding: 10px 0; }
+.row .lab { font-size: 15px; font-weight: 500; }
+.in { height: 48px; border: 1px solid #263740; border-radius: 10px; background: #0B1318; }
+.in:focus-within { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(61,219,180,.14); background: rgba(61,219,180,.04); }
+.in.over { border-color: var(--warn); background: rgba(245,180,81,.07); }
+.in input { font-weight: 600; font-size: 19px; }
+.in .u { font-family: var(--mono); font-size: 11.5px; color: var(--ink3); }
+.pm { background: #1A2830; }
+.txt { border: 1px solid #263740; border-radius: 10px; background: #0B1318; }
+.txt:focus { border-color: var(--ok); box-shadow: 0 0 0 3px rgba(61,219,180,.14); }
+.seg { border: 1px solid #263740; border-radius: 10px; }
+.segb { background: #0B1318; border-left-color: #263740; }
+.segb.on { background: #E8EEF1; color: #0B1318; box-shadow: none; }
+.tog { border-color: #263740; background: #0B1318; }
+.acc-body .savebox { background: rgba(9,15,19,.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top-color: var(--rule); }
+.cell > span { font-size: 12.5px; }
+.card, .entry, .hcard, .dlg { background: var(--surf); border-color: var(--rule); border-radius: 14px; }
+
+/* botones */
+.btn { border: 1px solid #263740; border-radius: 12px; background: #131F26; color: var(--ink); font-weight: 600; }
+.btn.primary { background: linear-gradient(180deg, #4BE6C0, #2FC6A1); border-color: transparent; color: #062019; box-shadow: 0 8px 24px -12px rgba(61,219,180,.75), inset 0 1px 0 rgba(255,255,255,.35); }
+.btn.primary:active, .btn.primary:focus-visible { box-shadow: 0 0 0 4px rgba(61,219,180,.25); }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.borrbtn { border-color: rgba(106,183,255,.45); color: #A9D3FF; background: rgba(106,183,255,.05); }
+.link { color: var(--ok); }
+@media (hover: hover) {
+  .btn:hover, .nd-quick button:hover, .hturno:hover, .segb:hover { border-color: #3A5260; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .aitem:hover { background: #131F26; }
+  .planta-tile:hover, .secc-tile:hover, .tcardk:hover { border-color: #2C404B; }
+}
+.ovl { background: rgba(3,7,10,.7); }
+.fsdlg { background: rgba(3,7,10,.94); }
+.fs-card { background: var(--surf); border: 1px solid #2A3B45; box-shadow: 0 30px 80px -20px rgba(0,0,0,.9); }
+.fs-ic { background: rgba(61,219,180,.1); color: var(--ok); }
+#toast { background: #E8EEF1; color: #0B1318; border-radius: 12px; font-weight: 500; }
+.nuevaver { background: #131F26; color: var(--ink); border: 1px solid rgba(61,219,180,.4); }
+.nuevaver .btn { background: linear-gradient(180deg, #4BE6C0, #2FC6A1); color: #062019; border: 0; }
+.sinsenal { background: #3A2A14; color: var(--warn); border: 1px solid rgba(245,180,81,.5); }
+.novrb { border-color: #263740; background: #0B1318; border-radius: 10px; }
+.novrb input { accent-color: #3DDBB4; }
+.novresp-tag { border-radius: 6px; font-weight: 700; font-size: 11px; background: #1A2830; color: var(--ink); }
+.novresp-tag.r0 { background: rgba(199,155,255,.1); color: #C79BFF; } .novresp-tag.r1 { background: rgba(106,183,255,.1); color: #6AB7FF; }
+.novresp-tag.r2 { background: rgba(245,180,81,.1); color: #F5B451; } .novresp-tag.r3 { background: rgba(61,219,180,.1); color: #3DDBB4; }
+
+/* compu */
+body.pcx main, body.pcx #topbar .wrap, body.pcx .stbar .stwrap { max-width: 1440px; }
+body.pcx main { padding: 18px 20px 40px; }
+.pcgrid { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 22px; align-items: start; }
+.pcgrid.con-lado { grid-template-columns: 196px minmax(0, 1fr) 270px; }
+@media (max-width: 1180px) { .pcgrid.con-lado { grid-template-columns: 196px minmax(0, 1fr); } .pcgrid.con-lado .pclado { grid-column: 2; } }
+.pcside { position: sticky; top: 112px; display: flex; flex-direction: column; gap: 6px; padding-right: 14px; border-right: 1px solid var(--rule); min-height: calc(100vh - 150px); }
+.pcside > .k-lbl { padding: 4px 12px 6px; }
+.pcside .pctabs { flex-direction: column; margin: 0; gap: 4px; }
+.pctab { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--ink2); font: 500 14px var(--body); text-align: left; }
+.pctab::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.pctab:nth-child(1) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); }
+.pctab:nth-child(2) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E"); }
+.pctab:nth-child(3) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0'/%3E%3C/svg%3E"); }
+.pctab:hover { color: var(--ink); background: rgba(255,255,255,.025); }
+.pctab.on { background: #131F26; border-color: #263740; color: var(--ink); font-weight: 600; }
+.pctab.on::before { background: var(--ok); }
+.pctab .novcnt { margin-left: auto; position: static; box-shadow: none; background: var(--warn); color: #1a1205; }
+.pcsp { flex: 1; }
+.pcside .ini-version { text-align: left; margin: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; }
+.pccab { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin: 0 0 14px; }
+.pccab h2 { margin: 4px 0 0; font: 600 24px/1.1 var(--head); }
+.novbanner { display: flex; align-items: center; gap: 12px; border-radius: 12px; border: 1px solid rgba(61,219,180,.35); background: linear-gradient(90deg, rgba(61,219,180,.1), rgba(61,219,180,.02)); color: var(--ink); font-size: 14px; padding: 11px 14px; }
+.novbanner.urg { border-color: rgba(255,107,94,.45); background: linear-gradient(90deg, rgba(255,107,94,.14), rgba(255,107,94,.03)); color: var(--ink); }
+.nbdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.novbanner.urg .nbdot { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+.nbver { margin-left: auto; flex: none; color: var(--ok); font-weight: 600; font-size: 13px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.kpi { display: flex; flex-direction: column; gap: 6px; padding: 13px 16px; border-radius: 16px; border: 1px solid var(--rule); background: var(--surf); box-shadow: var(--lift); }
+.kv { font-size: 26px; font-weight: 600; line-height: 1; color: var(--ink); }
+.kv.amb { color: var(--warn); } .kv.red { color: var(--bad); } .kv.teal { color: var(--ok); }
+.ks { font-size: 12px; color: var(--ink3); }
+.xlpanel { border-radius: 16px; border: 1px solid var(--rule); border-top: 1px solid var(--rule); background: var(--surf); box-shadow: var(--lift); }
+.xlph h2 { font: 600 20px var(--head); }
+.xlph p { font-size: 13.5px; }
+.xlk .xlph { margin-bottom: 14px; }
+.xltabla { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.14); }
+.xltabla + .xltabla { margin-top: 12px; }
+.xlth, .xlfila { display: grid; grid-template-columns: minmax(0, 1fr) 156px 66px 170px 112px; align-items: center; gap: 14px; padding: 9px 16px; }
+.xlth { background: rgba(255,255,255,.02); border-bottom: 1px solid var(--rule); }
+.xlpl { display: flex; align-items: center; gap: 8px; color: var(--ok); }
+.xlpl i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; }
+.pt-dew .xlpl { color: var(--blue); }
+.xlfila { width: 100%; border: 0; border-top: 1px solid var(--rule); background: transparent; color: var(--ink); text-align: left; font: inherit; transition: background .15s; }
+.xlth + .xlfila { border-top: 0; }
+.xlfila:hover { background: rgba(255,255,255,.025); }
+.xlfila:active { background: rgba(61,219,180,.05); }
+.xlnm { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.xlnm > i { flex: none; width: 3px; height: 30px; border-radius: 2px; background: var(--ok); }
+.pt-dew .xlnm > i, .pt-dew .xlspk i.on { background: var(--blue); }
+.xlnm > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.xlnm b { font: 600 14.5px var(--body); }
+.xlnm small { font-size: 12px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xlspk { display: flex; align-items: flex-end; gap: 2px; height: 24px; }
+.xlspk i { flex: 1; border-radius: 1px; background: rgba(148,178,194,.14); }
+.xlspk i.on { background: var(--ok); }
+.xlnv { font: 500 12px var(--mono); color: var(--ink3); }
+.xlnew { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 7px; border-radius: 11px; font: 600 12px var(--mono); color: var(--warn); background: rgba(245,180,81,.14); border: 1px solid rgba(245,180,81,.35); }
+.xlnew.pop { animation: xlpop .35s ease; }
+.xlul { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xlbtn { display: flex; align-items: center; justify-content: center; gap: 7px; height: 34px; border-radius: 10px; font: 600 13px var(--body); border: 1px solid #263740; background: #131F26; color: var(--ink); }
+.xlbtn.hay { border-color: transparent; background: linear-gradient(180deg, #4BE6C0, #2FC6A1); color: #062019; box-shadow: 0 8px 22px -12px rgba(61,219,180,.8), inset 0 1px 0 rgba(255,255,255,.35); }
+.xlfila:hover .xlbtn:not(.hay) { border-color: #3A5260; }
+.xlavisos { border-radius: 12px; border-color: var(--rule); font-size: 13.5px; }
+.pclado { position: sticky; top: 112px; display: flex; flex-direction: column; gap: 22px; padding-left: 18px; border-left: 1px solid var(--rule); }
+.pclado > div > .k-lbl { display: block; margin-bottom: 4px; }
+.ladeq { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.ladeq:first-of-type { border-top: 0; }
+.ladt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ladt b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ladt small { font-size: 11.5px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ladv { font: 500 10.5px var(--mono); color: var(--ink3); }
+.ladv.vieja { color: var(--warn); }
+.ladnov { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--rule); background: transparent; color: var(--ink); text-align: left; }
+.ladnov:first-of-type { border-top: 0; }
+.ladtx { font-size: 13px; line-height: 1.4; }
+.ladnov small { font: 500 11px var(--mono); color: var(--ink3); }
+.ladnov:hover .ladtx { color: #fff; }
+.eqon, .eqver.ok { color: var(--ok); } .eqver.vieja { color: var(--warn); }
+.novcard { border-radius: 14px; border-color: var(--rule); background: var(--surf); }
+.novcard.urg { border-color: rgba(255,107,94,.5); }
+.novcard.nueva { box-shadow: inset 2px 0 0 var(--ok); }
+.novf { border-color: #263740; border-radius: 8px; height: 34px; font-size: 13px; }
+.novf.on { background: #E8EEF1; color: #0B1318; border-color: #E8EEF1; }
+/* tendencias */
+.tcard { background: var(--surf); color: var(--ink); border: 1px solid var(--rule); border-radius: 16px; box-shadow: var(--lift); }
+.tcard h3 { font: 600 16px var(--head); }
+.tsel { background: #0B1318; color: var(--ink); border-color: #263740; }
+.tkpis span, .tmut, .tvacio { color: var(--ink3); }
+.tbig { font-size: 24px; font-weight: 600; }
+.tper { border-color: #263740; }
+.tper button.on { background: #E8EEF1; color: #0B1318; }
+.tkbtns button { background: #131F26; color: var(--ink2); border: 1px solid #263740; border-radius: 8px; }
+.tkbtns button.on { background: rgba(61,219,180,.12); color: var(--ok); border-color: rgba(61,219,180,.45); }
+.ttank, .tgrid > * { border-top-color: var(--rule); }
+.tgrid .tgh { color: var(--ink3); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
 </style>
 </head>
 <body>
@@ -858,14 +1101,14 @@ const BY = Object.fromEntries(SHEETS.map(s => [s.id, s]));
 const GROUP_ORDER = [...new Set(SHEETS.map(s => s.grp))];
 // Pantalla de inicio: una solapa por sección; al tocarla se abre su pantalla de carga
 const SECCIONES = [
-  { id: 'rec', nm: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'], ic: 'gauge' },
-  { id: 'turbo', nm: 'TurboExpander', ids: ['turbo'], ic: 'fan' },
+  { id: 'rec', corto: 'Recos', nm: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'], ic: 'gauge' },
+  { id: 'turbo', corto: 'Turbo', nm: 'TurboExpander', ids: ['turbo'], ic: 'fan' },
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
-  { id: 'mc', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
-  { id: 'frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
+  { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
+  { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
   { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire'], ic: 'clock' },
-  { id: 'aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
-  { id: 'ablan', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
+  { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
+  { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
@@ -1750,7 +1993,8 @@ function renderTop() {
     bk.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     w.append(bk, h('h1', null, PLANTA_BY[PLANTA].nm), menuIcon(menuOpen));
   } else if (view.name === 'home') {
-    w.append(h('span', { class: 'brandtab', onclick: suToque }, 'Datos KTI'), menuIcon(menuOpen));
+    const bm = h('span', { class: 'kmark', 'aria-hidden': 'true' }); bm.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V6l8 6 8-6v12"/></svg>';
+    w.append(h('span', { class: 'brandtab', onclick: suToque }, bm, h('span', { class: 'bt' }, h('b', null, 'Datos KTI'), h('small', null, esMovil() ? 'Fluxus · Neuquén' : 'Fluxus · Sala de control'))), menuIcon(menuOpen));
   } else {
     const sh = view.name === 'sheet' ? BY[view.id] : null;
     const title = sh ? sh.title : view.name === 'turno' ? 'Datos del turno' : view.name === 'recibidos' ? 'Recibidos' : 'Historial';
@@ -1769,10 +2013,10 @@ function barraEstado() {
   const op = S && (S.operador || '').trim();
   return h('div', { class: 'stbar', id: 'stbar' }, h('div', { class: 'stwrap' },
     h('span', { class: 'conn-badge ' + (on ? 'online' : 'offline'), id: 'connBadge' },
-      on ? '● Conectado' : '● Sin conexión — se envía al volver la señal'),
-    op ? h('button', { class: 'operador-tag', type: 'button', onclick: () => cambiarOperador(), title: 'Cambiar de operador' }, 'Operador: ' + op + ' (cambiar)') : null,
+      h('span', { class: 'led' + (on ? '' : ' off') }), on ? 'Conectado' : 'Sin conexión — se envía al volver la señal'),
+    op ? h('button', { class: 'operador-tag', type: 'button', onclick: () => cambiarOperador(), title: 'Cambiar de operador' }, op + ' · cambiar') : null,
     FALLIDAS.length ? h('button', { class: 'conn-badge offline fallidas', type: 'button', onclick: reintentarFallidas }, '⚠ ' + FALLIDAS.length + ' sin enviar · reintentar') : null,
-    modoCarga() && S && (S.operador || '').trim() ? h('button', { class: 'novbtn', type: 'button', onclick: novedadDialogo }, '✎ Pasar novedad') : null));
+    modoCarga() && S && (S.operador || '').trim() ? h('button', { class: 'novbtn', type: 'button', onclick: novedadDialogo }, 'Pasar novedad') : null));
 }
 function pintarBarraEstado() { const el = document.getElementById('stbar'); if (el) el.replaceWith(barraEstado()); }
 function renderBottom() {
@@ -1803,34 +2047,59 @@ function setGrp(g) { GRP = g && SECC_BY[g] ? g : null; try { if (GRP) sessionSto
 function setOpen(id) { OPEN = id && BY[id] ? id : null; try { if (OPEN) sessionStorage.setItem('kti_open', OPEN); else sessionStorage.removeItem('kti_open'); } catch (e) {} }
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function homeView() {
-  const hero = h('div', { class: 'hero banner', role: 'img', 'aria-label': 'Planta de gas' });
-  hero.innerHTML = PLANT_ART.replace('viewBox="0 0 800 1000"', 'viewBox="0 250 800 560"');
-  const opSet = S.operador && S.operador.trim();
-  const turno = h('button', { class: 'hturno', type: 'button', onclick: () => go({ name: 'turno' }) },
-    h('span', { class: 'htx' }, h('span', { class: 'ht1' }, opSet ? 'Turno actual' : 'Datos del turno'),
-      h('span', { class: 'ht2' + (opSet ? '' : ' falta') }, opSet ? S.operador.trim() + (S.legajo && S.legajo.trim() ? ' · legajo ' + S.legajo.trim() : '') : 'Tocá para cargar operador y legajo')),
-    h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'));
   document.body.classList.toggle('pcx', !modoCarga());
   const ver = h('p', { class: 'ini-version' }, 'Datos KTI · versión del ' + verFecha(APP_FECHA));
-  if (!esMovil() && !SU) { if (PC_TAB === 'nov') setTimeout(novMarcarLeidas, 1500); return PC_TAB === 'tend' ? [pcTabs(), novBanner(), tendPanel(), ver] : PC_TAB === 'nov' ? [pcTabs(), novPanel(), ver] : [hero, pcTabs(), novBanner(), excelPanel(), equiposPanel(), ver]; }
+  if (!esMovil() && !SU) { if (PC_TAB === 'nov') setTimeout(novMarcarLeidas, 1500); return [pcLayout(ver)]; }
   if (OPEN && BY[OPEN] && !GRP) setGrp(seccionDe(OPEN));
   if (GRP && !PLANTA) setPlanta(plantaDe(GRP));
   if (GRP) return seccionView(SECC_BY[GRP]);
   if (PLANTA) return [SU ? suBarra() : null, h('div', { class: 'secc-grid' }, PLANTA_BY[PLANTA].secc.map(id => seccTile(SECC_BY[id])))].filter(Boolean);
   const grilla = h('div', { class: 'planta-grid' }, PLANTAS.map(plantaTile));
-  if (SU) return [hero, suBarra(), turno, grilla, excelPanel(), equiposPanel(), ver];
-  return [hero, turno, grilla, ver];
+  const plab = h('span', { class: 'k-lbl k-sec' }, 'Plantas');
+  if (SU) return [suBarra(), turnoCard(), plab, grilla, excelPanel(), equiposPanel(), ver];
+  return [turnoCard(), plab, grilla, ver];
 }
 function plantaTile(p) {
   const est = p.secc.map(id => seccEstado(SECC_BY[id]));
   const sin = est.reduce((t, e) => t + e.sin, 0), borr = est.reduce((t, e) => t + e.borr, 0);
-  const ic = h('span', { class: 'secc-ic' }); ic.innerHTML = ICONS[p.ic] || ICONS.bolt;
+  const tot = p.secc.reduce((t, id) => t + SECC_BY[id].ids.length, 0), hoy = est.reduce((t, e) => t + e.hoyN, 0);
   const badges = [];
   if (sin) badges.push(h('span', { class: 'sbadge warn' }, sin + ' sin guardar'));
   if (borr) badges.push(h('span', { class: 'sbadge borr' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
-  return h('button', { class: 'planta-tile' + (sin ? ' pend' : ''), type: 'button', onclick: () => entrarPlanta(p.id) },
-    ic, h('span', { class: 'planta-nm' }, p.nm), h('span', { class: 'planta-det' }, p.secc.map(id => SECC_BY[id].nm).join(' · ')),
-    badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
+  const barras = h('span', { class: 'pbars', style: 'grid-template-columns:repeat(' + p.secc.length + ',minmax(0,1fr))' }, p.secc.map((id, i) => {
+    const x = SECC_BY[id], e = est[i], pct = Math.round(100 * e.hoyN / x.ids.length);
+    return h('span', { class: 'pbar' + (e.sin || e.borr ? ' warn' : '') + (pct ? '' : ' cero') },
+      h('span', { class: 'pbar-t' }, h('i', { style: 'width:' + (e.sin || e.borr ? Math.max(pct, 50) : pct) + '%' })), h('span', { class: 'pbar-l' }, x.corto || x.nm));
+  }));
+  const chev = h('span', { class: 'pchev', 'aria-hidden': 'true' }); chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+  return h('button', { class: 'planta-tile pt-' + p.id + (sin ? ' pend' : ''), type: 'button', onclick: () => entrarPlanta(p.id), 'aria-label': p.nm + ': ' + hoy + ' de ' + tot + ' equipos guardados hoy' },
+    h('span', { class: 'ptop' }, h('span', { class: 'planta-nm' }, p.nm), h('span', { class: 'pcnt' }, h('b', null, String(hoy)), '/' + tot), chev),
+    barras, badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
+}
+// tarjeta del turno: cuántos equipos se guardaron hoy (anillo), borradores y quién está
+function turnoCard() {
+  const secs = PLANTAS.flatMap(p => p.secc.map(id => SECC_BY[id]));
+  const est = secs.map(seccEstado);
+  const tot = secs.reduce((t, x) => t + x.ids.length, 0), hoy = est.reduce((t, e) => t + e.hoyN, 0);
+  const sin = est.reduce((t, e) => t + e.sin, 0), borr = est.reduce((t, e) => t + e.borr, 0);
+  const d = new Date(), hr = d.getHours(), DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const lbl = (hr >= 7 && hr < 19 ? 'Turno día' : 'Turno noche') + ' · ' + DIAS[d.getDay()] + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
+  const C = 238.76, frac = tot ? hoy / tot : 0;
+  const ring = h('span', { class: 'tring', 'aria-hidden': 'true' });
+  ring.innerHTML = '<svg width="88" height="88" viewBox="0 0 92 92"><defs><linearGradient id="kRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6AB7FF"/><stop offset="1" stop-color="#3DDBB4"/></linearGradient></defs><circle cx="46" cy="46" r="38" fill="none" stroke="rgba(148,178,194,.13)" stroke-width="7"/>'
+    + (hoy ? '<circle cx="46" cy="46" r="38" fill="none" stroke="url(#kRing)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * frac).toFixed(1) + ' ' + C + '" transform="rotate(-90 46 46)"/>' : '')
+    + '<text x="46" y="47" text-anchor="middle" class="tr1">' + hoy + '</text><text x="46" y="63" text-anchor="middle" class="tr2">de ' + tot + '</text></svg>';
+  const falta = tot - hoy;
+  const op = S.operador && S.operador.trim();
+  const chips = [];
+  if (borr) chips.push(h('span', { class: 'kchip amb' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
+  if (sin) chips.push(h('span', { class: 'kchip amb' }, sin + ' sin guardar'));
+  chips.push(h('span', { class: 'kchip mono' }, hr >= 7 && hr < 19 ? '07:00 → 19:00' : '19:00 → 07:00'));
+  return h('button', { class: 'tcardk', type: 'button', onclick: () => go({ name: 'turno' }), 'aria-label': hoy + ' de ' + tot + ' equipos guardados hoy. Datos del turno' },
+    ring, h('span', { class: 'tck' }, h('span', { class: 'k-lbl' }, lbl),
+      h('span', { class: 'tct' }, falta ? 'Faltan ' + falta + ' por guardar' : 'Todo guardado hoy'),
+      h('span', { class: 'tcs' + (op ? '' : ' falta') }, op ? 'Equipos guardados en el día' : 'Tocá para cargar operador y legajo'),
+      h('span', { class: 'kchips' }, chips)));
 }
 function entrarPlanta(pid) {
   if (!PLANTA_BY[pid]) return;
@@ -2624,9 +2893,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12f';
+const APP_VER = '2026-12-12g';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121400;
+const APP_FECHA = 202612121500;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3789,7 +4058,7 @@ const TEND_RC = [['rc4', 'RC#4', 't_d_der'], ['rc7', 'RC#7', 't_d_der'], ['rc8',
 function pcTabs() {
   const tab = (id, l) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(PC_TAB === id), class: 'pctab' + (PC_TAB === id ? ' on' : ''),
     onclick: () => { PC_TAB = id; lsSet('kti_pctab', id); if (id === 'tend') tendCargar(); render(true); } }, l);
-  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Planillas Excel'), tab('tend', 'Tendencias'), pcTabNov());
+  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Excel'), tab('tend', 'Tendencias'), pcTabNov());
 }
 async function tendCargar(forzar) {
   if (TEND.cargando || !FB_OK) return;
@@ -3919,9 +4188,10 @@ function equiposIniciar() {
     EQUIPOS = [];
     snap.forEach(d => { const p = d.data() || {}; if (p.app === 'datos-kti' || p.verKti) EQUIPOS.push(Object.assign({ id: d.id }, p)); });
     const el = document.getElementById('eqPanel'); if (el) el.replaceWith(equiposPanel());
+    pintarLado(); pintarKpis();
   }, () => { eqUnsub = null; });
 }
-setInterval(() => { const el = document.getElementById('eqPanel'); if (el) el.replaceWith(equiposPanel()); }, 60e3);
+setInterval(() => { const el = document.getElementById('eqPanel'); if (el) el.replaceWith(equiposPanel()); pintarLado(); pintarKpis(); document.querySelectorAll('.xlfila[data-sec]').forEach(b => { const sc = XL_SECC.find(x => x.id === b.dataset.sec); if (sc) b.replaceWith(xlFila(sc)); }); }, 60e3);
 function equiposPanel() {
   equiposIniciar();
   const l = (EQUIPOS || []).filter(p => p.ts && Date.now() - p.ts < 7 * 24 * 3600e3);
@@ -3946,19 +4216,81 @@ function excelPanel() {
   for (let i = 0; i < 13; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), m = x.getFullYear() + '-' + pad2(x.getMonth() + 1); opts.push(h('option', { value: m }, MESES[x.getMonth()][0].toUpperCase() + MESES[x.getMonth()].slice(1) + ' ' + x.getFullYear())); }
   const sel = h('select', { class: 'txt xlmes', 'aria-label': 'Mes', onchange: e => { XL_MES = e.target.value || XL_MES; } }, opts);
   sel.value = XL_MES;
-  const tiles = XL_SECC.map(sc => {
-    const n = xlNuevos(sc), info = XL_INFO[sc.id] || ['doc', ''];
-    const ic = h('span', { class: 'xlic' }); ic.innerHTML = ICONS[info[0]] || ICONS.doc;
-    return h('button', { class: 'xltile' + (n ? ' hay' : ''), type: 'button', 'data-sec': sc.id, onclick: () => bajarExcel(sc) },
-      ic, h('span', { class: 'xltx' }, h('b', null, sc.label), h('span', { class: 'xlsub' }, info[1]), h('span', { class: 'xlult' }, xlUltima(sc))),
-      h('span', { class: 'xlgo', 'aria-hidden': 'true', title: 'Bajar Excel' }),
-      n ? h('span', { class: 'xlbadge', title: 'Lecturas nuevas sin bajar' }, n > 99 ? '99+' : String(n)) : null);
+  const grupos = PLANTAS.map(p => {
+    const scs = p.secc.map(id => XL_SECC.find(x => x.id === id)).filter(Boolean);
+    return h('div', { class: 'xltabla pt-' + p.id },
+      h('div', { class: 'xlth' }, h('span', { class: 'k-lbl xlpl' }, h('i'), p.nm), h('span', { class: 'k-lbl' }, 'Actividad 24 h'), h('span', { class: 'k-lbl' }, 'Nuevas'), h('span', { class: 'k-lbl' }, 'Última lectura'), h('span')),
+      scs.map(xlFila));
   });
-  return h('section', { class: 'xlpanel' },
+  const resto = XL_SECC.filter(sc => !PLANTAS.some(p => p.secc.includes(sc.id)));
+  if (resto.length) grupos.push(h('div', { class: 'xltabla' }, resto.map(xlFila)));
+  return h('section', { class: 'xlpanel xlk' },
     h('div', { class: 'xlph' },
       h('div', null, h('h2', null, 'Planillas en Excel'), h('p', null, 'Elegí el mes y tocá una sección: baja el Excel con una solapa por día (01 al 31).')),
       h('label', { class: 'xlmesw' }, h('span', null, 'Mes'), sel)),
-    h('div', { class: 'xlgrid' }, tiles), avisosEl());
+    grupos, avisosEl());
+}
+// una fila de la tabla de Excel: actividad de las últimas 24 h, nuevas sin bajar, última lectura y botón
+function xlFila(sc) {
+  const n = xlNuevos(sc), info = XL_INFO[sc.id] || ['doc', ''];
+  const l = XL_ENV.filter(x => sc.ids.includes(x.sheetId));
+  const ahora = Date.now(), bins = new Array(24).fill(0);
+  l.forEach(x => { const k = Math.floor((ahora - x.ts) / 3600e3); if (k >= 0 && k < 24) bins[23 - k]++; });
+  const mx = Math.max(1, ...bins);
+  const spk = h('span', { class: 'xlspk', 'aria-hidden': 'true' }, bins.map((v, i) => h('i', { class: v ? 'on' : '', style: 'height:' + (v ? Math.max(28, Math.round(100 * v / mx)) : 8) + '%;opacity:' + (v ? (0.45 + 0.55 * i / 23).toFixed(2) : 1) })));
+  const ult = l.reduce((m, x) => (x.ts > m.ts ? x : m), { ts: 0 });
+  let ulTxt = 'sin lecturas';
+  if (ult.ts) { const dd = new Date(ult.ts), hoy = new Date(); ulTxt = (dd.toDateString() === hoy.toDateString() ? '' : pad2(dd.getDate()) + '/' + pad2(dd.getMonth() + 1) + ' ') + pad2(dd.getHours()) + ':' + pad2(dd.getMinutes()) + (ult.operador ? ' · ' + ult.operador : ''); }
+  const go = h('span', { class: 'xlbtn' + (n ? ' hay' : '') }); go.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel';
+  return h('button', { class: 'xlfila' + (n ? ' hay' : ''), type: 'button', 'data-sec': sc.id, 'data-n': String(n), onclick: () => bajarExcel(sc), title: 'Bajar el Excel de ' + sc.label },
+    h('span', { class: 'xlnm' }, h('i'), h('span', null, h('b', null, sc.label), h('small', null, info[1]))),
+    spk, h('span', { class: 'xlnv' }, n ? h('span', { class: 'xlnew' }, '+' + (n > 99 ? '99' : n)) : '—'),
+    h('span', { class: 'xlul' }, ulTxt), go);
+}
+// indicadores de arriba en la compu
+function pcKpis() {
+  const hoy = new Date().toDateString();
+  const cargas = XL_ENV.filter(x => x.ts && new Date(x.ts).toDateString() === hoy).length;
+  const nuevas = XL_SECC.reduce((t, sc) => t + xlNuevos(sc), 0), secN = XL_SECC.filter(sc => xlNuevos(sc)).length;
+  const nl = novActivas().filter(x => x.ts > novVisto()), urg = nl.filter(x => x.urgente).length;
+  const eq = (EQUIPOS || []).filter(p => p.ts && Date.now() - p.ts < 7 * 24 * 3600e3), on = eq.filter(p => !p.cerrada && Date.now() - p.ts < 10 * 60e3).length;
+  const k = (l, v, sub, c) => h('div', { class: 'kpi' }, h('span', { class: 'k-lbl' }, l), h('span', { class: 'kv ' + (c || '') }, v), h('span', { class: 'ks' }, sub));
+  return h('div', { class: 'kpis', id: 'pcKpis' },
+    k('Cargas hoy', String(cargas), 'lecturas recibidas'),
+    k('Para descargar', String(nuevas), nuevas ? 'en ' + secN + (secN === 1 ? ' sección' : ' secciones') : 'todo bajado', nuevas ? 'amb' : ''),
+    k('Novedades', String(nl.length), nl.length ? (urg ? urg + ' urgente' + (urg > 1 ? 's' : '') : 'sin leer') : 'nada nuevo', urg ? 'red' : nl.length ? 'amb' : ''),
+    k('Equipos', on + '/' + eq.length, 'en línea ahora', on ? 'teal' : ''));
+}
+function pintarKpis() { const el = document.getElementById('pcKpis'); if (el) el.replaceWith(pcKpis()); }
+// columna derecha: equipos y últimas novedades
+function pcLado() {
+  equiposIniciar();
+  const l = (EQUIPOS || []).filter(p => p.ts && Date.now() - p.ts < 7 * 24 * 3600e3);
+  const enLinea = p => !p.cerrada && Date.now() - p.ts < 10 * 60e3;
+  l.sort((a, b) => (enLinea(b) - enLinea(a)) || (b.ts - a.ts));
+  const eqs = l.slice(0, 6).map(p => h('div', { class: 'ladeq' }, h('span', { class: 'led' + (enLinea(p) ? '' : ' off') }),
+    h('span', { class: 'ladt' }, h('b', null, p.operador || p.nombre || 'Sin nombre'), h('small', null, (p.tipo || '') + (p.id === HAB.uid ? ' · esta compu' : '') + ' · ' + (enLinea(p) ? 'en línea' : 'visto ' + fmtFecha(stampOf(new Date(p.ts)).fecha)))),
+    h('span', { class: 'ladv' + (p.verKti >= APP_FECHA ? '' : ' vieja') }, p.verKti >= APP_FECHA ? 'al día' : 'vieja')));
+  const nv = novActivas().sort((a, b) => b.ts - a.ts).slice(0, 4).map(x => { const d = new Date(x.ts);
+    return h('button', { type: 'button', class: 'ladnov', onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
+      h('span', { class: 'kchips' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), x.urgente ? h('span', { class: 'kchip red' }, 'Urgente') : null),
+      h('span', { class: 'ladtx' }, x.area + ': ' + x.texto.slice(0, 90) + (x.texto.length > 90 ? '…' : '')),
+      h('small', null, (x.operador ? x.operador + ' · ' : '') + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()))); });
+  return h('aside', { class: 'pclado', id: 'pcLado' },
+    h('div', null, h('span', { class: 'k-lbl' }, 'Equipos'), EQUIPOS === null ? h('p', { class: 'tmut' }, 'Cargando…') : eqs.length ? eqs : h('p', { class: 'tmut' }, 'Ninguno en los últimos 7 días.')),
+    h('div', null, h('span', { class: 'k-lbl' }, 'Últimas novedades'), nv.length ? nv : h('p', { class: 'tmut' }, 'Sin novedades.')));
+}
+function pintarLado() { const el = document.getElementById('pcLado'); if (el) el.replaceWith(pcLado()); }
+// pantalla de la compu: menú a la izquierda, contenido y columna de equipos/novedades
+function pcLayout(ver) {
+  const d = new Date(), DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], hr = d.getHours();
+  const cab = h('div', { class: 'pccab' }, h('div', null, h('span', { class: 'k-lbl' }, (hr >= 7 && hr < 19 ? 'Turno día' : 'Turno noche') + ' · ' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]),
+    PC_TAB === 'excel' ? h('h2', null, 'Planillas del día') : null));
+  const cuerpo = PC_TAB === 'tend' ? [novBanner(), tendPanel()] : PC_TAB === 'nov' ? [novPanel()] : [novBanner(), pcKpis(), excelPanel()];
+  return h('div', { class: 'pcgrid' + (PC_TAB === 'excel' ? ' con-lado' : '') },
+    h('nav', { class: 'pcside' }, h('span', { class: 'k-lbl' }, 'Panel'), pcTabs(), h('span', { class: 'pcsp' }), ver),
+    h('div', { class: 'pcmain' }, cab, cuerpo),
+    PC_TAB === 'excel' ? pcLado() : null);
 }
 function excelCard() {
   const opts = [];
@@ -3981,6 +4313,13 @@ function xlMarcarVisto(sec) {
 }
 function pintarXL() {
   actualizarBadge();
+  document.querySelectorAll('.xlfila[data-sec]').forEach(b => {
+    const sc = XL_SECC.find(x => x.id === b.dataset.sec); if (!sc) return;
+    const nb = xlFila(sc);
+    if (+nb.dataset.n > +b.dataset.n) { const e = nb.querySelector('.xlnew'); if (e) e.classList.add('pop'); }
+    b.replaceWith(nb);
+  });
+  pintarKpis();
   document.querySelectorAll('.xlbtns .btn[data-sec], .xltile[data-sec]').forEach(b => {
     const sc = XL_SECC.find(x => x.id === b.dataset.sec);
     if (!sc) return;
@@ -4057,6 +4396,7 @@ function novMarcarLeidas() {
   actualizarBadge();
   const t = document.getElementById('pcTabNov'); if (t) t.replaceWith(pcTabNov());
   const b = document.getElementById('novBanner'); if (b) b.replaceWith(novBanner());
+  pintarKpis();
 }
 async function avisarNovedades(l) {
   ding();
@@ -4072,7 +4412,7 @@ async function avisarNovedades(l) {
   } catch (e) {}
 }
 function pintarNov() {
-  actualizarBadge();
+  actualizarBadge(); pintarKpis(); pintarLado();
   const t = document.getElementById('pcTabNov'); if (t) t.replaceWith(pcTabNov());
   const b = document.getElementById('novBanner'); if (b) b.replaceWith(novBanner());
   const p = document.getElementById('novPanel'); if (p) { p.replaceWith(novPanel()); if (!document.hidden) setTimeout(novMarcarLeidas, 1500); }
@@ -4087,7 +4427,7 @@ function novBanner() {
   if (!l.length) return h('div', { id: 'novBanner', hidden: true });
   const urg = l.some(x => x.urgente);
   return h('button', { id: 'novBanner', type: 'button', class: 'novbanner' + (urg ? ' urg' : ''), onclick: () => { PC_TAB = 'nov'; lsSet('kti_pctab', 'nov'); render(true); } },
-    (urg ? '¡URGENTE! ' : '📣 ') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''));
+    h('span', { class: 'nbdot', 'aria-hidden': 'true' }), (urg ? '¡URGENTE! ' : '') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''), h('span', { class: 'nbver' }, 'Ver novedades →'));
 }
 let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
 function novPanel() {
