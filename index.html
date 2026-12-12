@@ -676,23 +676,24 @@ const TURBO_PDF_ORDER = ['exp_in_p', 'exp_in_t', 'exp_out_p', 'exp_out_t', 'exp_
   'seal_sup_p', 'seal_sup_t', 'seal_q', 'res_nivel'];
 
 /* ---------- Frick K-401 A / B ---------- */
-const FRICK_GROUPS = [{ t: '', f: [
-  num('p_succ', 'Presión de succión', 'bar'),
-  num('t_succ', 'Temperatura de succión', '°C'),
-  num('p_desc', 'Presión de descarga', 'bar'),
-  num('t_desc', 'Temperatura de descarga', '°C'),
-  num('p_ac', 'Presión de aceite compresor', 'bar'),
-  num('t_ac', 'Temperatura de aceite compresor', '°C'),
-  num('dp_filtro', 'Diferencial del filtro', 'bar'),
-  num('t_sep', 'Temperatura de separador', '°C'),
-  num('amp', 'Ampers motor', 'A'),
-  num('fla', 'Máxima carga ampers motor FLA', '%'),
-  num('kw', 'Kilowatts del motor', 'kW'),
-  num('desl_cap', 'Capacidad de deslizamiento', '%'),
-  num('desl_vol', 'Volumen de deslizamiento', '%'),
-  num('caudal', 'Caudal', 'm³/día'),
-  num('t_amb', 'Temperatura ambiente', '°C'),
-  num('horas', 'Horas trabajo motor', 'h'),
+// Check List Compresores Frick K-401: mismo orden y nombres que la planilla
+const FRICK_GROUPS = [{ t: 'Check List (como la planilla)', f: [
+  num('p_succ', '1 · Presión de Succión', 'bar'),
+  num('t_succ', '2 · Temperatura de Succión', '°C'),
+  num('p_desc', '3 · Presión de Descarga', 'bar'),
+  num('t_desc', '4 · Temperatura de Descarga', '°C'),
+  num('p_ac', '5 · Presión de Aceite Compresor', 'bar'),
+  num('t_ac', '6 · Temperatura de Aceite Compresor', '°C'),
+  num('dp_filtro', '7 · Diferencial del Filtro', 'bar'),
+  num('t_sep', '8 · Temperatura de Separador', '°C'),
+  num('amp', '9 · Ampers Motor', 'A'),
+  num('fla', '10 · Máxima carga Amps. Motor (FLA)', '%'),
+  num('kw', '11 · Kilowatts del Motor', 'kW'),
+  num('desl_cap', '12 · Capacidad de Deslizamiento', '%'),
+  num('desl_vol', '13 · Volumen de Deslizamiento', '%'),
+  num('caudal', '14 · Caudal', 'm³/día'),
+  num('t_amb', '15 · Temperatura Ambiente', '°C', { neg: true }),
+  num('horas', '16 · Horas Trabajo Motor', 'h'),
 ] }];
 
 /* ---------- Tanques 1 a 7 ---------- */
@@ -800,8 +801,8 @@ const ABLAND_GROUPS = [
   ] },
 ];
 addSheet({ id: 'ablandador', carpeta: 'ABLANDADOR', grp: 'Ablandador', title: 'Ablandador', fluid: 'water', groups: ABLAND_GROUPS });
-// addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Otros equipos', title: 'Frick K-401A', fluid: 'gas', groups: FRICK_GROUPS });
-// addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Otros equipos', title: 'Frick K-401B', fluid: 'gas', groups: FRICK_GROUPS });
+addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
+addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
 // addSheet({ id: 'rci', carpeta: 'RCI', grp: 'Seguridad', title: 'Prueba semanal de RCI', fluid: 'fire', groups: RCI_GROUPS, photos: { key: 'fotosRci', max: 6 } });
 
 
@@ -816,6 +817,7 @@ const SECCIONES = [
   { id: 'turbo', nm: 'TurboExpander', ids: ['turbo'], ic: 'fan' },
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
+  { id: 'frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
   { id: 'aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
@@ -2536,9 +2538,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12a';
+const APP_VER = '2026-12-12b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121100;
+const APP_FECHA = 202612121130;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3514,6 +3516,49 @@ function hojaAblandadorDia(wb, nombre, dia, lect) {
     xs(ws, r, 11, x ? x.operador : null, { font: { size: 9 } });
   }
 }
+/* Check List Compresores Frick K-401: como la planilla (K-401A arriba, K-401B abajo, 09:00 y 21:00) */
+const FRICK_FMT = { p_succ: '0.00" Bar"', t_succ: '0.0" ºC"', p_desc: '0.00" Bar"', t_desc: '0.0" ºC"', p_ac: '0.00" Bar"', t_ac: '0.0" ºC"', dp_filtro: '0.00" Bar"', t_sep: '0.0" ºC"',
+  amp: '0" Amp"', fla: '0.0" %"', kw: '0.0" Kw"', desl_cap: '0.0" %"', desl_vol: '0.0" %"', caudal: '#,##0" m³/d"', t_amb: '0.0" ºC"', horas: '0' };
+const FRICK_TXT = ['Presión de Succión', 'Temperatura de Succión', 'Presión de Descarga', 'Temperatura de Descarga', 'Presión de Aceite Compresor', 'Temperatura de Aceite Compresor', 'Diferencial del Filtro', 'Temperatura de Separador',
+  'Ampers Motor', 'Máxima carga Amps. Motor ( FLA ) %', 'Kilowatts del Motor', 'Capacidad de Deslizamiento', 'Volumen de Deslizamiento', 'Caudal M³/dia', 'Temperatura Ambiente', 'Horas Trabajo Motor'];
+function hojaFrickDia(wb, nombre, dia, de) {
+  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const eqs = [['frickA', 'K-401A', 'Check List  - Compresores Frick  K-401'], ['frickB', 'K-401B', 'Check List  -  Compresores Frick']];
+  const tomas = eqs.map(([id]) => { const t = de(id).slice(); while (t.length < 2) t.push(null); return t; });
+  const nc = Math.max(...tomas.map(t => t.length)), last = 3 + nc;
+  ws.getColumn(1).width = 2.7; ws.getColumn(2).width = 11; ws.getColumn(3).width = 34;
+  for (let c = 4; c <= last; c++) ws.getColumn(c).width = 19;
+  const hsVacia = ['09:00  hs', '21:00  hs'], azul = 'FF2F5597';
+  let r = 1;
+  eqs.forEach(([id, eq, titulo], k) => {
+    const t = tomas[k], r0 = r;
+    ws.getRow(r0).height = 18; ws.getRow(r0 + 1).height = 18; ws.getRow(r0 + 2).height = 22;
+    xmerge(ws, r0, 2, r0 + 2, 2, null, { border: 'medium' });
+    ws.addImage(logoId(wb), { tl: { col: 1.08, row: r0 + 0.35 }, ext: { width: 72, height: 21 }, editAs: 'oneCell' });
+    xmerge(ws, r0, 3, r0 + 2, last, titulo, { font: { bold: true, size: 12 }, border: 'medium' });
+    if (k === 0) xs(ws, r0 + 2, last + 1, null, { border: false });
+    const rh = r0 + 3;
+    ws.getRow(rh).height = 21;
+    const hdr = { font: { bold: true, size: 10, color: { argb: 'FFFFFFFF' } }, fill: azul, border: 'medium' };
+    xs(ws, rh, 2, 'Equipos', hdr); xs(ws, rh, 3, 'Hora', hdr);
+    for (let j = 0; j < nc; j++) { const x = t[j]; xs(ws, rh, 4 + j, x ? x.fecha.slice(11, 16) + '  hs' : (hsVacia[j] || ''), hdr); }
+    xmerge(ws, rh + 1, 2, rh + FRICK_TXT.length, 2, eq, { font: { bold: true, size: 12 }, border: 'medium' });
+    FRICK_TXT.forEach((txt, i) => {
+      const rr = rh + 1 + i, key = FRICK_GROUPS[0].f[i].k;
+      ws.getRow(rr).height = 21;
+      xcell(ws, rr, 3, txt, { align: { horizontal: 'left', vertical: 'middle' } });
+      for (let j = 0; j < nc; j++) {
+        const x = t[j], val = x ? xval(x.v[key]) : null;
+        // como en la planilla: temperatura de aceite compresor en rojo si pasa de 55 o baja de 48 ºC
+        const rojo = key === 't_ac' && typeof val === 'number' && (val > 55 || val < 48);
+        xs(ws, rr, 4 + j, val, { numFmt: FRICK_FMT[key], align: { horizontal: 'right', vertical: 'middle', indent: 1 }, font: rojo ? { color: { argb: 'FFFF0000' } } : {} });
+      }
+    });
+    r = rh + FRICK_TXT.length + 2;
+  });
+  const ops = [...new Set(eqs.flatMap(([id]) => de(id)).map(x => x.operador).filter(Boolean))];
+  xcell(ws, r, 2, 'Fecha: ' + dia.split('-').reverse().join('/') + (ops.length ? '   ·   Operador: ' + ops.join(', ') : ''), { border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { size: 9, color: { argb: 'FF555555' } } });
+}
 /* ---- armado y descarga ---- */
 const XL_SECC = [
   { id: 'rec', label: 'Recompresores', ids: ['rc4', 'rc7', 'rc8', 'rc9'] },
@@ -3522,6 +3567,7 @@ const XL_SECC = [
   { id: 'aceite', label: 'Carga de aceite', ids: ['cargas'] },
   { id: 'mc', label: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'] },
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
+  { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
 ];
 async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
@@ -3542,6 +3588,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'tanques') hojaTanques(wb, nom, delDia, dia);
       else if (sec.id === 'aceite') hojaAceiteDia(wb, nom, dia, delDia);
       else if (sec.id === 'ablan') hojaAblandadorDia(wb, nom, dia, delDia);
+      else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
     // abrir en el día de hoy (o el último con lecturas)
@@ -3556,7 +3603,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
