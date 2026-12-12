@@ -1128,7 +1128,7 @@ const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
 ] }];
 // KTI: compresores de aire (Atlas Copco y K-001): en servicio y presión
 const AIREKTI_EQ = [['ac1', 'Atlas Copco'], ['k001', 'K-001']];
-const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'psi')] }));
+const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'kg/cm²')] }));
 addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
 addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
@@ -2936,9 +2936,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12l';
+const APP_VER = '2026-12-12n';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121900;
+const APP_FECHA = 202612121945;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3449,27 +3449,51 @@ const fHora = f => { const m = /T(\d\d:\d\d)/.exec(f || ''); return m ? m[1] : '
 // Lecturas guardadas de esas planillas (una por cada "Guardar"). Si una planilla se volvió a guardar
 // a los pocos minutos (corrección de un dato), queda solo la última.
 const MIN_CORRECCION = 10;
-async function lecturasDe(ids, mes) {
-  const s = await FDB.collection(KTI_COL).where('tipo', '==', 'planilla').get();
-  const L = [], corregidas = new Set();
-  s.forEach(d => {
+// Lecturas para Excel y Tendencias, con memoria: la compu no vuelve a leer toda la base cada vez.
+// Se trae un tramo por fecha de carga (clientTs) y después solo lo que llegó nuevo (por hora del servidor).
+// Así no se gastan las lecturas diarias de Firebase, que se comparten con la app de Pozos.
+const LECT = { docs: new Map(), desde: Infinity, creadoMax: 0, cargando: null };
+const msDe = c => (c && typeof c.toMillis === 'function') ? c.toMillis() : (c && c.seconds != null) ? c.seconds * 1000 : (c && c.ts) || (typeof c === 'number' ? c : 0);
+const tsFs = ms => (firebase.firestore.Timestamp && firebase.firestore.Timestamp.fromMillis) ? firebase.firestore.Timestamp.fromMillis(ms) : ms;
+function lectGuardar(snap) {
+  snap.forEach(d => {
     const r = d.data();
-    if (r.corrige) corregidas.add(r.corrige);
-    if (!ids.includes(r.sheetId)) return;
-    const f = r.fechaPdf || r.fecha || '';
-    if (mes && f.slice(0, 7) !== mes) return;
+    LECT.creadoMax = Math.max(LECT.creadoMax, msDe(r.creado));
+    if (r.tipo !== 'planilla' || LECT.docs.has(d.id)) return;
     let st = null; try { st = JSON.parse(r.estado); } catch (e) { return; }
     const v0 = (st && st.v && st.v[r.sheetId]) || {};
-    L.push({ id: d.id, sheetId: r.sheetId, fecha: f, ts: r.clientTs || 0, operador: r.operador || '', v: r.tempC ? aFahrenheit(r.sheetId, v0, r.tempC) : v0 });
+    LECT.docs.set(d.id, { id: d.id, sheetId: r.sheetId, fecha: r.fechaPdf || r.fecha || '', ts: r.clientTs || 0, operador: r.operador || '', corrige: r.corrige || null, v: r.tempC ? aFahrenheit(r.sheetId, v0, r.tempC) : v0 });
   });
+}
+async function lectCubrir(desdeMs) {
+  while (LECT.cargando) await LECT.cargando;
+  LECT.cargando = (async () => {
+    const col = FDB.collection(KTI_COL);
+    if (LECT.desde === Infinity) {
+      const t0 = Date.now();
+      lectGuardar(await col.where('clientTs', '>=', desdeMs).get());
+      LECT.desde = desdeMs; if (!LECT.creadoMax) LECT.creadoMax = t0 - 10 * 60e3;
+    } else {
+      if (desdeMs < LECT.desde) { lectGuardar(await col.where('clientTs', '>=', desdeMs).where('clientTs', '<', LECT.desde).get()); LECT.desde = desdeMs; }
+      // lo nuevo desde la última vez (hora del servidor, con un margen chico); incluye lo que se guardó sin señal y se envió después
+      lectGuardar(await col.where('creado', '>', tsFs(LECT.creadoMax - 15e3)).get());
+    }
+  })();
+  try { await LECT.cargando; } finally { LECT.cargando = null; }
+}
+async function lecturasDe(ids, mes, desdeMs) {
+  const ini = mes ? new Date(+mes.slice(0, 4), +mes.slice(5, 7) - 1, 1).getTime() : (desdeMs || new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime());
+  await lectCubrir(ini - 2 * 24 * 3600e3);
+  const corregidas = new Set(); LECT.docs.forEach(x => { if (x.corrige) corregidas.add(x.corrige); });
+  const L = [];
+  LECT.docs.forEach(x => { if (!ids.includes(x.sheetId)) return; if (mes && x.fecha.slice(0, 7) !== mes) return; L.push(x); });
   L.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.ts - b.ts));
   const out = [];
   for (const x of L) {
     if (corregidas.has(x.id)) continue; // fue reemplazada por una corrección
     // mismo dato guardado dos veces seguidas (sin cambios) a los pocos minutos: queda uno solo
-    let dup = false;
     for (let i = out.length - 1; i >= 0; i--) if (out[i].sheetId === x.sheetId) { if (minDif(out[i].fecha, x.fecha) < MIN_CORRECCION && JSON.stringify(out[i].v) === JSON.stringify(x.v)) { out.splice(i, 1); } break; }
-    if (!dup) out.push(x);
+    out.push(x);
   }
   return out;
 }
@@ -4063,7 +4087,7 @@ function hojaAireKtiDia(wb, nombre, dia, lect) {
   xmerge(ws, r, 2, r + 1, 2, 'Hora', hd);
   AIREKTI_EQ.forEach(([, t], i) => {
     xmerge(ws, r, 3 + i * 2, r, 4 + i * 2, t, { font: { bold: true, size: 11 }, fill: 'FFDDEBF7', border: 'medium', align: { horizontal: 'center', vertical: 'middle' } });
-    xs(ws, r + 1, 3 + i * 2, 'Estado', hd); xs(ws, r + 1, 4 + i * 2, 'Presión (psi)', hd);
+    xs(ws, r + 1, 3 + i * 2, 'Estado', hd); xs(ws, r + 1, 4 + i * 2, 'Presión (kg/cm²)', hd);
   });
   xmerge(ws, r, nc, r + 1, nc, 'Operador', hd);
   const l = lect.filter(x => x.sheetId === 'airekti'), nf = Math.max(l.length, 2);
@@ -4095,7 +4119,7 @@ async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
   busy(true, 'Armando el Excel de ' + sec.label + '…');
   try {
-    const [ExcelJS, lect] = await Promise.all([cargarExcelJS(), lecturasDe(sec.ids, sec.id === 'turbo' ? '' : XL_MES)]);
+    const [ExcelJS, lect] = await Promise.all([cargarExcelJS(), lecturasDe(sec.ids, sec.id === 'turbo' ? '' : XL_MES, sec.id === 'turbo' ? new Date(+XL_MES.slice(0, 4), +XL_MES.slice(5, 7) - 1, 1).getTime() : 0)]);
     const wb = new ExcelJS.Workbook();
     wb.creator = 'Datos KTI';
     const [yy, mm] = XL_MES.split('-').map(Number), nDias = new Date(yy, mm, 0).getDate();
@@ -4190,7 +4214,7 @@ async function tendCargar(forzar) {
   if (TEND.cargando || !FB_OK) return;
   if (!forzar && TEND.lect && Date.now() - TEND.ts < 60e3) return;
   TEND.cargando = true; TEND.error = '';
-  try { TEND.lect = await lecturasDe(TEND_IDS, null); TEND.ts = Date.now(); }
+  try { TEND.lect = await lecturasDe(TEND_IDS, null, tendDesde().getTime()); TEND.ts = Date.now(); }
   catch (e) { console.error(e); TEND.error = (e && e.code) === 'permission-denied' ? 'Esta compu no tiene permiso para leer los datos.' : 'No se pudieron leer los datos (' + ((e && e.code) || 'error') + ').'; }
   TEND.cargando = false;
   const el = document.getElementById('tendPanel'); if (el) el.replaceWith(tendPanel());
@@ -4253,7 +4277,7 @@ function tendStats(pts) {
 function tendPanel() {
   if (!TEND.lect && !TEND.cargando && !TEND.error) setTimeout(() => tendCargar(), 0);
   const perBtns = h('div', { class: 'tper', role: 'group', 'aria-label': 'Período' }, TEND_PER.map(([id, l]) => h('button', { type: 'button', class: TEND.per === id ? 'on' : '', 'aria-pressed': String(TEND.per === id),
-    onclick: () => { TEND.per = id; lsSet('kti_tend_per', id); const el = document.getElementById('tendPanel'); if (el) el.replaceWith(tendPanel()); } }, l)));
+    onclick: () => { TEND.per = id; lsSet('kti_tend_per', id); const el = document.getElementById('tendPanel'); if (el) el.replaceWith(tendPanel()); tendCargar(true); } }, l)));
   const head = h('div', { class: 'thead' }, h('div', null, h('h2', null, 'Tendencias'),
     h('p', null, TEND.cargando && !TEND.lect ? 'Leyendo las lecturas guardadas…' : TEND.error || ('Con las lecturas guardadas de los celulares' + (TEND.ts ? ' · actualizado ' + (d => pad2(d.getHours()) + ':' + pad2(d.getMinutes()))(new Date(TEND.ts)) : '')))),
     h('div', { class: 'tacc' }, perBtns, h('button', { type: 'button', class: 'btn small', onclick: () => tendCargar(true) }, 'Actualizar')));
