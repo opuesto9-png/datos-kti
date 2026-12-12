@@ -1130,6 +1130,19 @@ const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
 const AIREKTI_EQ = [['ac1', 'Atlas Copco'], ['k001', 'K-001']];
 const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'kg/cm²')] }));
 addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
+// DEW POINT: fosas (nivel en %) con sus bombas Wilden, y el bombón
+const FOSAS_GROUPS = [
+  { t: 'Fosa redonda', f: [num('fr_niv', 'Nivel', '%', { max: 100 }), tog('fr_wil', 'Bomba Wilden en servicio')] },
+  { t: 'Fosa cuadrada', f: [num('fc_niv', 'Nivel', '%', { max: 100 }), tog('fc_wil', 'Bomba Wilden en servicio')] },
+  { t: 'Bombón', f: [tog('bombon', 'Bombón en servicio')] },
+];
+addSheet({ id: 'fosas', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Fosas', fluid: 'water', groups: FOSAS_GROUPS });
+// KTI: una fosa (nivel en %) con dos bombas Wilden, una en reserva
+const FOSAKTI_GROUPS = [
+  { t: 'Fosa', f: [num('fk_niv', 'Nivel', '%', { max: 100 })] },
+  { t: 'Bombas Wilden (una en reserva)', f: [tog('fk_w1', 'Wilden N°1 en servicio'), tog('fk_w2', 'Wilden N°2 en servicio')] },
+];
+addSheet({ id: 'fosakti', carpeta: 'FOSA KTI', grp: 'Fosa KTI', title: 'Fosa KTI', fluid: 'water', groups: FOSAKTI_GROUPS });
 addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
@@ -1148,15 +1161,16 @@ const SECCIONES = [
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
-  { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'], ic: 'clock' },
+  { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'], ic: 'clock' },
   { id: 'airekti', corto: 'Aire', nm: 'Compresores de aire', ids: ['airekti'], ic: 'fan' },
+  { id: 'fosakti', corto: 'Fosa', nm: 'Fosa', ids: ['fosakti'], ic: 'drop' },
   { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
 const PLANTAS = [
-  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'aceite', 'ablan'], ic: 'gauge' },
+  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'aceite', 'ablan'], ic: 'gauge' },
   { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick'], ic: 'tank' },
 ].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
 const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
@@ -2936,9 +2950,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12n';
+const APP_VER = '2026-12-12o';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121945;
+const APP_FECHA = 202612122000;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3242,7 +3256,9 @@ function enviarCentral(tipo, st, extra) {
 /* ---------- Novedades: el que carga pasa un aviso y llega a las compus ---------- */
 const NOV_RESP = ['Electricidad', 'Instrumentación y Control', 'Mecánica', 'Servicios Generales', 'Solo informativo'];
 // equipos que en los avisos van por separado aunque se carguen juntos
-const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'], airekti: ['Compresor de aire Atlas Copco', 'Compresor de aire K-001'] };
+const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'], airekti: ['Compresor de aire Atlas Copco', 'Compresor de aire K-001'],
+  fosas: ['Fosa redonda', 'Bomba Wilden · fosa redonda', 'Fosa cuadrada', 'Bomba Wilden · fosa cuadrada', 'Bombón'],
+  fosakti: ['Fosa KTI', 'Bomba Wilden N°1 · fosa KTI', 'Bomba Wilden N°2 · fosa KTI'] };
 const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
 // criticidad del aviso: medio (ámbar), alto (amarillo), urgente (rojo)
 const NOV_CRIT = [{ v: 'medio', l: 'Medio' }, { v: 'alto', l: 'Alto' }, { v: 'urgente', l: 'Urgente' }];
@@ -4042,30 +4058,41 @@ function hojaFrickDia(wb, nombre, dia, de) {
 }
 /* Recorrida: una tabla por equipo, una fila por lectura del día */
 function hojaRecorridaDia(wb, nombre, dia, lect) {
-  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }] });
-  ws.getColumn(1).width = 2; [10, 15, 15, 15, 24].forEach((w, i) => ws.getColumn(2 + i).width = w);
-  ws.getRow(1).height = 34;
-  xmerge(ws, 1, 2, 1, 5, 'RECORRIDA', { font: { bold: true, size: 16 }, border: false, align: { horizontal: 'left', vertical: 'middle' } });
-  ws.addImage(logoId(wb), { tl: { col: 5.1, row: 0.1 }, ext: { width: 140, height: 41 }, editAs: 'oneCell' });
-  xcell(ws, 2, 2, fDate(dia), { numFmt: 'dddd d/mm/yyyy', border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { bold: true, size: 11 } });
-  const bloques = [
+  hojaBloquesDia(wb, nombre, dia, lect, 'RECORRIDA', [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
     ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
     ['taus', 'TK australiano · nivel', [['Lado sur (%)', 'taus_sur'], ['Lado norte (%)', 'taus_norte']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
-  ];
+    ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b'], ['Bombón', 'bombon', 'b']], '0.#"%"'],
+  ]);
+}
+// hoja de un día armada en bloques: una fila por lectura con hora, columnas y operador.
+// Una columna marcada 'b' es una casilla: sale "En servicio" o el texto de apagado (por defecto "Fuera de servicio").
+function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
+  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }] });
+  const mx = Math.max(...bloques.map(b => b[2].length));
+  ws.getColumn(1).width = 2; ws.getColumn(2).width = 10;
+  for (let c = 3; c <= 3 + mx; c++) ws.getColumn(c).width = 16;
+  ws.getColumn(3 + mx).width = 22;
+  ws.getRow(1).height = 34;
+  xmerge(ws, 1, 2, 1, Math.max(5, 2 + mx), titulo, { font: { bold: true, size: 16 }, border: false, align: { horizontal: 'left', vertical: 'middle' } });
+  ws.addImage(logoId(wb), { tl: { col: Math.max(5, 2 + mx) + 0.1, row: 0.1 }, ext: { width: 140, height: 41 }, editAs: 'oneCell' });
+  xcell(ws, 2, 2, fDate(dia), { numFmt: 'dddd d/mm/yyyy', border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { bold: true, size: 11 } });
   let r = 4;
-  bloques.forEach(([id, titulo, cols, fmt]) => {
+  bloques.forEach(([id, tit, cols, fmt]) => {
     const last = 2 + cols.length + 1;
     ws.getRow(r).height = 20; ws.getRow(r + 1).height = 30;
-    xmerge(ws, r, 2, r, last, titulo, { font: { bold: true, size: 11 }, fill: 'FFDDEBF7', border: 'medium' });
+    xmerge(ws, r, 2, r, last, tit, { font: { bold: true, size: 11 }, fill: 'FFDDEBF7', border: 'medium' });
     [['Hora'], ...cols, ['Operador']].forEach(([t], i) => xs(ws, r + 1, 2 + i, t, { font: { bold: true, size: 10 }, fill: 'FF9BE3E3', border: 'medium', align: { horizontal: 'center', vertical: 'middle', wrapText: true } }));
     const l = lect.filter(x => x.sheetId === id), nf = Math.max(l.length, 2);
     for (let i = 0; i < nf; i++) {
       const x = l[i], rr = r + 2 + i, v = x ? x.v : {};
       ws.getRow(rr).height = 20;
       xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
-      cols.forEach(([, k], j) => xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt }));
+      cols.forEach(([, k, tipo, apagado], j) => {
+        if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt });
+      });
       xs(ws, rr, 3 + cols.length, x ? x.operador : null, { font: { size: 9 } });
     }
     r += 2 + nf + 2;
@@ -4113,7 +4140,8 @@ const XL_SECC = [
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
   { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
   { id: 'airekti', label: 'Compresores de aire', ids: ['airekti'] },
-  { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300'] },
+  { id: 'fosakti', label: 'Fosa KTI', ids: ['fosakti'] },
+  { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'] },
 ];
 async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
@@ -4137,6 +4165,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
       else if (sec.id === 'airekti') hojaAireKtiDia(wb, nom, dia, delDia);
+      else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1', 'b', 'Reserva'], ['Wilden N°2', 'fk_w2', 'b', 'Reserva']], '0.#"%"']]);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
     // abrir en el día de hoy (o el último con lecturas)
@@ -4151,7 +4180,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
