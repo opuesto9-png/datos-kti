@@ -727,6 +727,12 @@ body.pcx main { padding: 18px 20px 40px; }
 .novbanner.nb-alto { border-color: color-mix(in srgb, var(--c-alto) 50%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--c-alto) 14%, transparent), transparent); }
 .novbanner.nb-alto .nbdot { background: var(--c-alto); box-shadow: 0 0 10px var(--c-alto); }
 .kv.ama { color: var(--c-alto); }
+
+.texsel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+.texsel label { display: flex; flex-direction: column; gap: 4px; }
+.texsel .tsel { max-width: none; }
+.texp .tchart svg { display: block; max-height: 300px; margin: 0 auto; }
+.texp .tch h3::after { content: " · KTI y DEW POINT"; color: var(--ink3); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -2930,9 +2936,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12k';
+const APP_VER = '2026-12-12l';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612121830;
+const APP_FECHA = 202612121900;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4132,7 +4138,46 @@ function xlUltima(sc) {
 /* ---------- Tendencias (solo en la compu): TurboExpander, tanques y recompresores en el tiempo ---------- */
 let PC_TAB = ['tend', 'nov'].includes(lsGet('kti_pctab', 'excel')) ? lsGet('kti_pctab', 'excel') : 'excel';
 const TEND = { per: lsGet('kti_tend_per', '7d'), lect: null, cargando: false, error: '', turboVar: lsGet('kti_tend_turbo', 'rpm'), tank: null, ts: 0 };
-const TEND_IDS = ['rc4', 'rc7', 'rc8', 'rc9', 'turbo', 'tanques'];
+// todas las planillas de KTI y DEW POINT (la lectura de la base es la misma: no suma consultas)
+const TEND_IDS = [...new Set(['rc4', 'rc7', 'rc8', 'rc9', 'turbo', 'tanques', ...SECCIONES.flatMap(x => x.ids)])];
+TEND.ex = (() => { try { return JSON.parse(lsGet('kti_tend_ex', '{}')) || {}; } catch (e) { return {}; } })();
+// variables numéricas de una planilla, para el explorador de tendencias
+function tendVars(sh) {
+  const out = [];
+  sh.groups.forEach(g => g.f.forEach(f => {
+    // las temperaturas que se cargan en °C quedan guardadas para las planillas en °F
+    if (f.t === 'n') { const enF = (TEMP_C[sh.id] || []).includes(f.k); out.push({ k: f.k, l: enF ? f.l.replace(/°C/g, '°F') : f.l, u: enF ? '°F' : f.u || '', g: g.t || '' }); }
+    if (f.pk) { const p = pctOf(f); out.push({ k: p.k, l: p.l, u: '%', g: g.t || '' }); }
+  }));
+  const rep = {}; out.forEach(v => { rep[v.l] = (rep[v.l] || 0) + 1; });
+  return out.map(v => Object.assign(v, { nm: rep[v.l] > 1 && v.g ? v.g + ' · ' + v.l : v.l }));
+}
+// explorador: cualquier variable de cualquier equipo, de KTI o de DEW POINT
+function tendExplorador() {
+  const ex = TEND.ex, guardar = () => { lsSet('kti_tend_ex', JSON.stringify(ex)); const el = document.getElementById('tendPanel'); if (el) el.replaceWith(tendPanel()); };
+  if (!PLANTA_BY[ex.pl]) ex.pl = 'kti';
+  const pl = PLANTA_BY[ex.pl];
+  const eqs = pl.secc.flatMap(gid => { const x = SECC_BY[gid]; return x.ids.filter(id => BY[id] && BY[id].kind !== 'list').map(id => ({ id, nm: x.ids.length > 1 ? x.nm + ' · ' + BY[id].title : BY[id].title })); });
+  if (!eqs.some(e => e.id === ex.sh)) ex.sh = eqs[0] && eqs[0].id;
+  const vars = ex.sh ? tendVars(BY[ex.sh]) : [];
+  if (!vars.some(v => v.k === ex.k)) ex.k = vars[0] && vars[0].k;
+  const v = vars.find(x => x.k === ex.k);
+  const plBtns = h('div', { class: 'tper', role: 'group', 'aria-label': 'Planta' }, PLANTAS.map(p => h('button', { type: 'button', class: ex.pl === p.id ? 'on' : '', 'aria-pressed': String(ex.pl === p.id), onclick: () => { ex.pl = p.id; ex.sh = null; ex.k = null; guardar(); } }, p.nm)));
+  const selEq = h('select', { class: 'txt tsel', 'aria-label': 'Equipo', onchange: e => { ex.sh = e.target.value; ex.k = null; guardar(); } }, eqs.map(e => h('option', { value: e.id }, e.nm)));
+  selEq.value = ex.sh || '';
+  const selV = h('select', { class: 'txt tsel', 'aria-label': 'Variable', onchange: e => { ex.k = e.target.value; guardar(); } }, vars.map(x => h('option', { value: x.k }, x.nm + (x.u ? ' (' + x.u + ')' : ''))));
+  selV.value = ex.k || '';
+  const pts = v ? tendSerie(ex.sh, v.k) : [], st = tendStats(pts), ul = v ? tendUltimo(ex.sh, v.k) : null;
+  const col = ex.pl === 'dew' ? '#6AB7FF' : '#3DDBB4';
+  return h('section', { class: 'tcard tfull texp' },
+    h('div', { class: 'tch' }, h('h3', null, 'Todas las planillas'), plBtns),
+    h('div', { class: 'texsel' }, h('label', null, h('span', { class: 'tmut' }, 'Equipo'), selEq), h('label', null, h('span', { class: 'tmut' }, 'Variable'), selV)),
+    v ? h('div', { class: 'tkpis' },
+      h('div', null, h('span', null, 'Última' + (ul ? ' · ' + tF(ul.f) : '')), h('b', { class: 'tbig' }, ul ? tN(ul.y, 2) + (v.u ? ' ' + v.u : '') : '—')),
+      h('div', null, h('span', null, 'Mín · Prom · Máx del período'), h('b', null, st ? tN(st.min, 2) + ' · ' + tN(st.prom, 2) + ' · ' + tN(st.max, 2) : '—')),
+      h('div', null, h('span', null, 'Lecturas en el período'), h('b', null, String(pts.length)))) : h('p', { class: 'tmut' }, 'Este equipo no tiene datos numéricos para graficar.'),
+    v ? svgEl('tchart', tendLinea(pts, col, 230, v.nm + ' en el período')) : null);
+}
 const TEND_PER = [['24h', '24 h'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Mes']];
 // temperatura de descarga que se sigue en cada reco (el RC#9 tiene otra planilla)
 const TEND_RC = [['rc4', 'RC#4', 't_d_der'], ['rc7', 'RC#7', 't_d_der'], ['rc8', 'RC#8', 't_d_der'], ['rc9', 'RC#9', 't_d1']];
@@ -4186,11 +4231,11 @@ function tendLinea(pts, color, alto, etiqueta) {
   const ys = pts.map(p => p.y), sc = tendEscala(Math.min(...ys), Math.max(...ys));
   const t0 = tendDesde().getTime(), t1 = Math.max(Date.now(), pts[pts.length - 1].t);
   const X = t => L + (t - t0) / (t1 - t0 || 1) * pw, Y = v => T + ph - (v - sc.lo) / (sc.hi - sc.lo) * ph;
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + etiqueta + '"><g font-family="Barlow, sans-serif" font-size="14" fill="#9DB3C2">';
-  sc.ticks.forEach(v => { s += '<text x="0" y="' + (Y(v) + 4).toFixed(1) + '">' + tN(v) + '</text><path d="M' + L + ',' + Y(v).toFixed(1) + ' H' + (L + pw) + '" stroke="#1E4A66"/>'; });
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="' + etiqueta + '"><g font-family="IBM Plex Mono, monospace" font-size="13" fill="#8DA0AA">';
+  sc.ticks.forEach(v => { s += '<text x="0" y="' + (Y(v) + 4).toFixed(1) + '">' + tN(v) + '</text><path d="M' + L + ',' + Y(v).toFixed(1) + ' H' + (L + pw) + '" stroke="#1B2830"/>'; });
   for (let i = 0; i <= 3; i++) { const t = t0 + (t1 - t0) * i / 3, d = new Date(t); s += '<text x="' + (L + pw * i / 3 - (i === 3 ? 38 : i ? 18 : 0)).toFixed(1) + '" y="' + (H - 6) + '">' + (TEND.per === '24h' ? pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1)) + '</text>'; }
   s += '</g><path d="' + pts.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round"/>';
-  pts.forEach((p, i) => { s += '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 3) + '" fill="#12324A" stroke="' + color + '" stroke-width="2"><title>' + tF(p.f) + ' · ' + tN(p.y) + '</title></circle>'; });
+  pts.forEach((p, i) => { s += '<circle cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 3) + '" fill="#0F181E" stroke="' + color + '" stroke-width="2"><title>' + tF(p.f) + ' · ' + tN(p.y) + '</title></circle>'; });
   return s + '</svg>';
 }
 function tendSpark(pts, color) {
@@ -4259,7 +4304,7 @@ function tendPanel() {
   const recos = h('section', { class: 'tcard tfull' },
     h('div', { class: 'tch' }, h('h3', null, 'Recompresores · última lectura y temperatura de descarga en el período')),
     h('div', { class: 'tgrid' }, h('span', { class: 'tgh' }, 'Equipo'), cols.map(c => h('span', { class: 'tgh' }, c[1])), h('span', { class: 'tgh' }, 'Temp. descarga · tendencia'), h('span', { class: 'tgh' }, 'Última lectura'), filas));
-  return h('section', { class: 'xlpanel tendpanel', id: 'tendPanel' }, head, h('div', { class: 'tcols' }, turbo, tanques), recos,
+  return h('section', { class: 'xlpanel tendpanel', id: 'tendPanel' }, head, tendExplorador(), h('div', { class: 'tcols' }, turbo, tanques), recos,
     h('p', { class: 'tmut' }, 'RC#4, #7 y #8: temperatura de descarga lado derecho · RC#9: Cyl 1 Discharge Temperature. Pasá el mouse sobre un punto para ver fecha y valor.'));
 }
 let EQUIPOS = null, eqUnsub = null;
