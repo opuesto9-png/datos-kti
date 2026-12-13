@@ -2950,9 +2950,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-12o';
+const APP_VER = '2026-12-13b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612122000;
+const APP_FECHA = 202612130810;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4063,7 +4063,7 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
     ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
     ['taus', 'TK australiano · nivel', [['Lado sur (%)', 'taus_sur'], ['Lado norte (%)', 'taus_norte']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
-    ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b'], ['Bombón', 'bombon', 'b']], '0.#"%"'],
+    ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b', 'Disponible'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b', 'Disponible'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
   ]);
 }
 // hoja de un día armada en bloques: una fila por lectura con hora, columnas y operador.
