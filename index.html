@@ -1155,14 +1155,14 @@ const RCI_P401B = [
   { t: 'Observaciones', f: [txt('obs', 'Observaciones')] },
 ];
 const RCI_CUMM = [
-  { t: 'Motobomba Cumming', f: [num('pdes', 'P descarga', 'kg/cm²'), num('pace', 'P aceite', 'kg/cm²'), num('tref', 'T refrigerante', '°C'), num('horo', 'Horómetro', 'h'), num('cb_a', 'Corriente cargador de batería', 'A'), num('gasoil', 'Nivel de gasoil', 'L'), num('rpm', 'RPM', 'x10 min⁻¹')] },
+  { t: 'Motobomba Cummins', f: [num('pdes', 'P descarga', 'kg/cm²'), num('pace', 'P aceite', 'kg/cm²'), num('tref', 'T refrigerante', '°C'), num('horo', 'Horómetro', 'h'), num('cb_a', 'Corriente cargador de batería', 'A'), num('gasoil', 'Nivel de gasoil', 'L'), num('rpm', 'RPM', 'x10 min⁻¹')] },
   { t: 'Niveles', f: [opt('nref', 'Nivel de refrigerante', OKB), opt('nace', 'Nivel de aceite', OKB)] },
   { t: 'Observaciones', f: [txt('obs', 'Observaciones')] },
 ];
 addSheet({ id: 'rciP401A', carpeta: 'RCI', grp: 'RCI', title: 'P-401A · Electrobomba 500 m³', fluid: 'water', groups: RCI_P401A });
 addSheet({ id: 'rciP402', carpeta: 'RCI', grp: 'RCI', title: 'P-402 · Electrobomba 120 m³', fluid: 'water', groups: RCI_P402 });
 addSheet({ id: 'rciP401B', carpeta: 'RCI', grp: 'RCI', title: 'P-401B · Motobomba Volvo', fluid: 'water', groups: RCI_P401B });
-addSheet({ id: 'rciCumm', carpeta: 'RCI', grp: 'RCI', title: 'Motobomba Cumming', fluid: 'water', groups: RCI_CUMM });
+addSheet({ id: 'rciCumm', carpeta: 'RCI', grp: 'RCI', title: 'Motobomba Cummins', fluid: 'water', groups: RCI_CUMM });
 addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
@@ -2979,9 +2979,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-13f';
+const APP_VER = '2026-12-13g';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612131100;
+const APP_FECHA = 202612131130;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4203,7 +4203,7 @@ async function bajarExcel(sec) {
         ['rciP401A', 'P-401A · Electrobomba 500 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
         ['rciP402', 'P-402 · Electrobomba 120 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
         ['rciP401B', 'P-401B · Motobomba Volvo', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['P aceite (psi)', 'pace'], ['T refrigerante (°C)', 'tref'], ['RPM (x10 min⁻¹)', 'rpm'], ['T ambiente (°C)', 'tamb'], ['Cargador bat. 1 (A)', 'cb1_a'], ['Cargador bat. 1 (V)', 'cb1_v'], ['Cargador bat. 2 (A)', 'cb2_a'], ['Cargador bat. 2 (V)', 'cb2_v'], ['Nivel gasoil (L)', 'gasoil'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
-        ['rciCumm', 'Motobomba Cumming', [['P descarga (kg/cm²)', 'pdes'], ['P aceite (kg/cm²)', 'pace'], ['T refrigerante (°C)', 'tref'], ['Horómetro (h)', 'horo'], ['Corriente cargador bat. (A)', 'cb_a'], ['Nivel gasoil (L)', 'gasoil'], ['RPM (x10 min⁻¹)', 'rpm'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
+        ['rciCumm', 'Motobomba Cummins', [['P descarga (kg/cm²)', 'pdes'], ['P aceite (kg/cm²)', 'pace'], ['T refrigerante (°C)', 'tref'], ['Horómetro (h)', 'horo'], ['Corriente cargador bat. (A)', 'cb_a'], ['Nivel gasoil (L)', 'gasoil'], ['RPM (x10 min⁻¹)', 'rpm'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
       ]);
       else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1', 'b', 'Reserva'], ['Wilden N°2', 'fk_w2', 'b', 'Reserva']], '0.#"%"']]);
     }
