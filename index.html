@@ -1144,6 +1144,25 @@ const FOSAKTI_GROUPS = [
   { t: 'Bombas Wilden (una en reserva)', f: [tog('fk_w1', 'Wilden N°1 en servicio'), tog('fk_w2', 'Wilden N°2 en servicio')] },
 ];
 addSheet({ id: 'fosakti', carpeta: 'FOSA KTI', grp: 'Fosa KTI', title: 'Fosa KTI', fluid: 'water', groups: FOSAKTI_GROUPS });
+// DEW POINT · RCI: registro semanal de la prueba de la red contra incendio PTG (planilla Fluxus Rev 00)
+const RCI_P401A = [{ t: 'P-401A · Electrobomba 500 m³', f: [num('psuc', 'P succión', 'kg/cm²'), num('pdes', 'P descarga', 'kg/cm²'), txt('obs', 'Observaciones')] }];
+const RCI_P402 = [{ t: 'P-402 · Electrobomba 120 m³', f: [num('psuc', 'P succión', 'kg/cm²'), num('pdes', 'P descarga', 'kg/cm²'), txt('obs', 'Observaciones')] }];
+const RCI_P401B = [
+  { t: 'P-401B · Motobomba Volvo', f: [num('psuc', 'P succión', 'kg/cm²'), num('pdes', 'P descarga', 'kg/cm²'), num('pace', 'P aceite', 'psi'), num('tref', 'T refrigerante', '°C'), num('rpm', 'RPM', 'x10 min⁻¹'), num('tamb', 'T ambiente', '°C')] },
+  { t: 'Cargador de batería 1', f: [num('cb1_a', 'Corriente', 'A'), num('cb1_v', 'Voltaje', 'V')] },
+  { t: 'Cargador de batería 2', f: [num('cb2_a', 'Corriente', 'A'), num('cb2_v', 'Voltaje', 'V')] },
+  { t: 'Niveles', f: [num('gasoil', 'Nivel de gasoil', 'L'), opt('nref', 'Nivel de refrigerante', OKB), opt('nace', 'Nivel de aceite', OKB)] },
+  { t: 'Observaciones', f: [txt('obs', 'Observaciones')] },
+];
+const RCI_CUMM = [
+  { t: 'Motobomba Cumming', f: [num('pdes', 'P descarga', 'kg/cm²'), num('pace', 'P aceite', 'kg/cm²'), num('tref', 'T refrigerante', '°C'), num('horo', 'Horómetro', 'h'), num('cb_a', 'Corriente cargador de batería', 'A'), num('gasoil', 'Nivel de gasoil', 'L'), num('rpm', 'RPM', 'x10 min⁻¹')] },
+  { t: 'Niveles', f: [opt('nref', 'Nivel de refrigerante', OKB), opt('nace', 'Nivel de aceite', OKB)] },
+  { t: 'Observaciones', f: [txt('obs', 'Observaciones')] },
+];
+addSheet({ id: 'rciP401A', carpeta: 'RCI', grp: 'RCI', title: 'P-401A · Electrobomba 500 m³', fluid: 'water', groups: RCI_P401A });
+addSheet({ id: 'rciP402', carpeta: 'RCI', grp: 'RCI', title: 'P-402 · Electrobomba 120 m³', fluid: 'water', groups: RCI_P402 });
+addSheet({ id: 'rciP401B', carpeta: 'RCI', grp: 'RCI', title: 'P-401B · Motobomba Volvo', fluid: 'water', groups: RCI_P401B });
+addSheet({ id: 'rciCumm', carpeta: 'RCI', grp: 'RCI', title: 'Motobomba Cumming', fluid: 'water', groups: RCI_CUMM });
 addSheet({ id: 'v300', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'V-300 · Glicol nuevo', fluid: 'water', groups: V300_GROUPS });
 addSheet({ id: 'frickA', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401A', fluid: 'gas', groups: FRICK_GROUPS });
 addSheet({ id: 'frickB', carpeta: 'FRICK', grp: 'Compresores Frick', title: 'K-401B', fluid: 'gas', groups: FRICK_GROUPS });
@@ -1162,6 +1181,7 @@ const SECCIONES = [
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
+  { id: 'rci', corto: 'RCI', nm: 'RCI', ids: ['rciP401A', 'rciP402', 'rciP401B', 'rciCumm'], ic: 'drop' },
   { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'], ic: 'clock' },
   { id: 'airekti', corto: 'Aire', nm: 'Compresores de aire', ids: ['airekti'], ic: 'fan' },
   { id: 'fosakti', corto: 'Fosa', nm: 'Fosa', ids: ['fosakti'], ic: 'drop' },
@@ -1172,7 +1192,7 @@ const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
 const PLANTAS = [
   { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'aceite', 'ablan'], ic: 'gauge' },
-  { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick'], ic: 'tank' },
+  { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick', 'rci'], ic: 'tank' },
 ].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
 const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
 const plantaDe = gid => (PLANTAS.find(p => p.secc.includes(gid)) || {}).id || null;
@@ -2959,9 +2979,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-13e';
+const APP_VER = '2026-12-13f';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612131050;
+const APP_FECHA = 202612131100;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4100,6 +4120,8 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
       xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
       cols.forEach(([, k, tipo, apagado], j) => {
         if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else if (tipo === 't') { const t = x ? (v[k] || '') : null; if (t && t.length > 20) ws.getRow(rr).height = Math.max(ws.getRow(rr).height || 20, Math.min(110, 13 * Math.ceil(t.length / 18))); xs(ws, rr, 3 + j, t, { font: { size: 9 }, align: { horizontal: 'left', vertical: 'middle', wrapText: true } }); }
+        else if (tipo === 'k') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'OK' ? 'FF1E7B34' : t === 'Bajo' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'v') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Abierta' ? 'FF1E7B34' : t === 'Cerrada' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt });
       });
@@ -4150,6 +4172,7 @@ const XL_SECC = [
   { id: 'mc', label: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'] },
   { id: 'ablan', label: 'Ablandador', ids: ['ablandador'] },
   { id: 'frick', label: 'Frick K-401', ids: ['frickA', 'frickB'] },
+  { id: 'rci', label: 'RCI', ids: ['rciP401A', 'rciP402', 'rciP401B', 'rciCumm'] },
   { id: 'airekti', label: 'Compresores de aire', ids: ['airekti'] },
   { id: 'fosakti', label: 'Fosa KTI', ids: ['fosakti'] },
   { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'] },
@@ -4176,6 +4199,12 @@ async function bajarExcel(sec) {
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
       else if (sec.id === 'airekti') hojaAireKtiDia(wb, nom, dia, delDia);
+      else if (sec.id === 'rci') hojaBloquesDia(wb, nom, dia, delDia, 'RCI · PRUEBA SEMANAL RED CONTRA INCENDIO PTG', [
+        ['rciP401A', 'P-401A · Electrobomba 500 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
+        ['rciP402', 'P-402 · Electrobomba 120 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
+        ['rciP401B', 'P-401B · Motobomba Volvo', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['P aceite (psi)', 'pace'], ['T refrigerante (°C)', 'tref'], ['RPM (x10 min⁻¹)', 'rpm'], ['T ambiente (°C)', 'tamb'], ['Cargador bat. 1 (A)', 'cb1_a'], ['Cargador bat. 1 (V)', 'cb1_v'], ['Cargador bat. 2 (A)', 'cb2_a'], ['Cargador bat. 2 (V)', 'cb2_v'], ['Nivel gasoil (L)', 'gasoil'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
+        ['rciCumm', 'Motobomba Cumming', [['P descarga (kg/cm²)', 'pdes'], ['P aceite (kg/cm²)', 'pace'], ['T refrigerante (°C)', 'tref'], ['Horómetro (h)', 'horo'], ['Corriente cargador bat. (A)', 'cb_a'], ['Nivel gasoil (L)', 'gasoil'], ['RPM (x10 min⁻¹)', 'rpm'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
+      ]);
       else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1', 'b', 'Reserva'], ['Wilden N°2', 'fk_w2', 'b', 'Reserva']], '0.#"%"']]);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
@@ -4191,7 +4220,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], rci: ['drop', 'Prueba semanal red contra incendio PTG'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
