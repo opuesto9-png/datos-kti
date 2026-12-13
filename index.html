@@ -1116,11 +1116,12 @@ const AIRE_GROUPS = [{ t: 'Horas de servicio', f: [
   num('k501b_h', 'K-501B · Horas de servicio', 'h'),
 ] }];
 addSheet({ id: 'aire', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Compresores de aire K-501A / K-501B', fluid: 'steel', groups: AIRE_GROUPS });
-// Tanque australiano: nivel en % de cada lado
-const TAUS_GROUPS = [{ t: 'Nivel del tanque australiano', f: [
-  num('taus_sur', 'Lado sur', '%', { max: 100 }),
-  num('taus_norte', 'Lado norte', '%', { max: 100 }),
-] }];
+// Tanque australiano: nivel en % de cada lado y estado de la válvula de ingreso de cada lado
+const VALV = ['Abierta', 'Cerrada'];
+const TAUS_GROUPS = [
+  { t: 'Lado sur', f: [num('taus_sur', 'Nivel lado sur', '%', { max: 100 }), opt('taus_vsur', 'Válvula de ingreso lado sur', VALV)] },
+  { t: 'Lado norte', f: [num('taus_norte', 'Nivel lado norte', '%', { max: 100 }), opt('taus_vnorte', 'Válvula de ingreso lado norte', VALV)] },
+];
 addSheet({ id: 'taus', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'TK australiano', fluid: 'water', groups: TAUS_GROUPS });
 // V-300: nivel de glicol nuevo, en litros
 const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
@@ -2260,7 +2261,7 @@ async function guardarBorrador(sh) {
   (S.borr = S.borr || {})[sh.id] = { fecha: stampOf(new Date()).fecha };
   save();
   const falt = camposFaltantes(sh);
-  if (OPEN === sh.id) await toggleAcc(sh.id); else render(true);
+  if (GRP) volverAPlanta(); else if (OPEN === sh.id) await toggleAcc(sh.id); else render(true);
   toast('Borrador de ' + sh.title + ' guardado en ' + habEste().toLowerCase() + (falt.length ? '. Faltan ' + falt.length + ' dato' + (falt.length === 1 ? '' : 's') : '') + '. Cuando la completes, tocá Guardar para enviarla.');
 }
 async function confirmarSalir(id) {
@@ -2958,9 +2959,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-13c';
+const APP_VER = '2026-12-13e';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612131000;
+const APP_FECHA = 202612131050;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4069,7 +4070,7 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
   hojaBloquesDia(wb, nombre, dia, lect, 'RECORRIDA', [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
     ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
-    ['taus', 'TK australiano · nivel', [['Lado sur (%)', 'taus_sur'], ['Lado norte (%)', 'taus_norte']], '0.#"%"'],
+    ['taus', 'TK australiano · nivel y válvulas de ingreso', [['Lado sur (%)', 'taus_sur'], ['Válvula ingreso sur', 'taus_vsur', 'v'], ['Lado norte (%)', 'taus_norte'], ['Válvula ingreso norte', 'taus_vnorte', 'v']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
     ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b', 'Disponible'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b', 'Disponible'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
   ]);
@@ -4099,6 +4100,7 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
       xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
       cols.forEach(([, k, tipo, apagado], j) => {
         if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else if (tipo === 'v') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Abierta' ? 'FF1E7B34' : t === 'Cerrada' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt });
       });
       xs(ws, rr, 3 + cols.length, x ? x.operador : null, { font: { size: 9 } });
@@ -4132,7 +4134,8 @@ function hojaAireKtiDia(wb, nombre, dia, lect) {
     xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
     AIREKTI_EQ.forEach(([k], j) => {
       const on = x && v[k + '_serv'];
-      xs(ws, rr, 3 + j * 2, x ? (on ? 'En servicio' : 'Fuera de servicio') : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } });
+      // siempre hay uno en servicio (generalmente el Atlas Copco) y el otro queda en reserva
+      xs(ws, rr, 3 + j * 2, x ? (on ? 'En servicio' : 'Reserva') : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : 'FF7F6000') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } });
       xs(ws, rr, 4 + j * 2, x ? xval(v[k + '_p']) : null, { numFmt: '#,##0.#' });
     });
     xs(ws, rr, nc, x ? x.operador : null, { font: { size: 9 } });
