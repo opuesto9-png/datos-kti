@@ -733,6 +733,8 @@ body.pcx main { padding: 18px 20px 40px; }
 .texsel .tsel { max-width: none; }
 .texp .tchart svg { display: block; max-height: 300px; margin: 0 auto; }
 .texp .tch h3::after { content: " · KTI y DEW POINT"; color: var(--ink3); font-weight: 500; }
+
+.yaotro { color: var(--warn); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -1791,6 +1793,11 @@ function computeLast() {
     const u = ULT[id];
     if (BY[id] && u && u.v && Object.keys(u.v).length && (!ts[id] || u.ts > ts[id])) { LAST[id] = aUnidadActual(id, u.v, u.tempC); LASTDATE[id] = u.fecha; }
   }
+  // lo guardado en el turno por otro celular, si es lo más nuevo
+  for (const id of Object.keys(typeof EQT === 'object' ? EQT : {})) {
+    const r = EQT[id];
+    if (BY[id] && r && r.v && Object.keys(r.v).length && (!LASTDATE[id] || r.fecha > LASTDATE[id])) { LAST[id] = aUnidadActual(id, r.v, r.tempC); LASTDATE[id] = r.fecha; }
+  }
 }
 const val = (id, k) => (S.v[id] && S.v[id][k]) || '';
 const lastOf = (id, k) => (LAST[id] && LAST[id][k]) || '';
@@ -1991,14 +1998,17 @@ function itemIndicator(sh) {
   const pct = s.pct;
   const g = S.guardadas && S.guardadas[sh.id];
   if (g && g.corrigiendo) return { html: ringSVG(100, 'chg'), sub: 'Corrigiendo la de las ' + fmtHora(g.fecha), cls: 'warn' };
+  const gt = guardadoTurno(sh.id);
+  if (gt && !s.n) return { html: ringSVG(100, 'done'), sub: 'Guardada ' + fmtHora(gt.fecha) + (gt.propio ? '' : ' por ' + (gt.operador || 'otro operador')) + ' · lista para la próxima', cls: 'ok' };
   if (g && !s.n) return { html: ringSVG(100, 'done'), sub: 'Guardada ' + fmtHora(g.fecha) + ' · lista para la próxima', cls: 'ok' };
   if (!s.n) return { html: ringSVG(0, 'empty'), sub: 'Sin datos', cls: '' };
+  const ot = otroTurno(sh.id), yaOtro = ot ? ' · ya la guardó ' + (ot.operador || 'otro') + ' ' + fmtHora(ot.fecha) : '';
   const b = S.borr && S.borr[sh.id];
   if (b) {
     const falt = camposFaltantes(sh);
     return { html: ringSVG(pct, 'borr'), sub: 'Borrador ' + fmtHora(b.fecha) + (falt.length ? ' · faltan: ' + falt.slice(0, 2).map(nombreCampo).join(', ') + (falt.length > 2 ? ' y ' + (falt.length - 2) + ' más' : '') : ' · completa, falta Guardar'), cls: 'borr' };
   }
-  return { html: ringSVG(pct, ''), sub: s.n + '/' + s.total + ' campos · SIN GUARDAR', cls: 'warn' };
+  return { html: ringSVG(pct, ''), sub: s.n + '/' + s.total + ' campos · SIN GUARDAR' + yaOtro, cls: 'warn' };
 }
 function assetRow(sh) {
   const ind = itemIndicator(sh);
@@ -2150,7 +2160,7 @@ function plantaTile(p) {
       h('span', { class: 'pbar-t' }, h('i', { style: 'width:' + (e.sin || e.borr ? Math.max(pct, 50) : pct) + '%' })), h('span', { class: 'pbar-l' }, x.corto || x.nm));
   }));
   const chev = h('span', { class: 'pchev', 'aria-hidden': 'true' }); chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
-  return h('button', { class: 'planta-tile pt-' + p.id + (sin ? ' pend' : ''), type: 'button', onclick: () => entrarPlanta(p.id), 'aria-label': p.nm + ': ' + hoy + ' de ' + tot + ' equipos guardados hoy' },
+  return h('button', { class: 'planta-tile pt-' + p.id + (sin ? ' pend' : ''), type: 'button', onclick: () => entrarPlanta(p.id), 'aria-label': p.nm + ': ' + hoy + ' de ' + tot + ' equipos guardados en el turno' },
     h('span', { class: 'ptop' }, h('span', { class: 'planta-nm' }, p.nm), h('span', { class: 'pcnt' }, h('b', null, String(hoy)), '/' + tot), chev),
     barras, badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
 }
@@ -2173,10 +2183,10 @@ function turnoCard() {
   if (borr) chips.push(h('span', { class: 'kchip amb' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
   if (sin) chips.push(h('span', { class: 'kchip amb' }, sin + ' sin guardar'));
   chips.push(h('span', { class: 'kchip mono' }, hr >= 7 && hr < 19 ? '07:00 → 19:00' : '19:00 → 07:00'));
-  return h('button', { class: 'tcardk', type: 'button', onclick: () => go({ name: 'turno' }), 'aria-label': hoy + ' de ' + tot + ' equipos guardados hoy. Datos del turno' },
+  return h('button', { class: 'tcardk', type: 'button', onclick: () => go({ name: 'turno' }), 'aria-label': hoy + ' de ' + tot + ' equipos guardados en el turno. Datos del turno' },
     ring, h('span', { class: 'tck' }, h('span', { class: 'k-lbl' }, lbl),
       h('span', { class: 'tct' }, falta ? 'Faltan ' + falta + ' por guardar' : 'Todo guardado hoy'),
-      h('span', { class: 'tcs' + (op ? '' : ' falta') }, op ? 'Equipos guardados en el día' : 'Tocá para cargar operador y legajo'),
+      h('span', { class: 'tcs' + (op ? '' : ' falta') }, op ? 'Equipos guardados en el turno, por todos' : 'Tocá para cargar operador y legajo'),
       h('span', { class: 'kchips' }, chips)));
 }
 function entrarPlanta(pid) {
@@ -2191,11 +2201,10 @@ function salirPlanta() {
 }
 // estado de una sección para su solapa: guardadas hoy, sin guardar, borradores
 function seccEstado(x) {
-  const hoy = stampOf(new Date()).fecha.slice(0, 10);
   let hoyN = 0, sin = 0, borr = 0;
   x.ids.forEach(id => {
-    const sh = BY[id], g = S.guardadas && S.guardadas[id];
-    if (g && g.fecha && g.fecha.slice(0, 10) === hoy) hoyN++;
+    const sh = BY[id];
+    if (guardadoTurno(id)) hoyN++;
     if (sh.kind !== 'list' && sheetHasData(S, sh)) { if (S.borr && S.borr[id]) borr++; else sin++; }
   });
   return { hoyN, sin, borr };
@@ -2206,7 +2215,7 @@ function seccTile(x) {
   const badges = [];
   if (e.sin) badges.push(h('span', { class: 'sbadge warn' }, e.sin + ' sin guardar'));
   if (e.borr) badges.push(h('span', { class: 'sbadge borr' }, e.borr + (e.borr === 1 ? ' borrador' : ' borradores')));
-  const det = n > 1 ? (e.hoyN ? e.hoyN + ' de ' + n + ' guardados hoy' : n + ' equipos') : (e.hoyN ? 'Guardado hoy' : 'Sin guardar hoy');
+  const det = n > 1 ? (e.hoyN ? e.hoyN + ' de ' + n + ' guardados en el turno' : n + ' equipos') : (e.hoyN ? 'Guardado en el turno' : 'Sin guardar en el turno');
   return h('button', { class: 'secc-tile' + (e.sin ? ' pend' : ''), type: 'button', onclick: () => entrarSeccion(x.id) },
     ic, h('span', { class: 'secc-nm' }, x.nm), h('span', { class: 'secc-det' + (n > 1 ? (e.hoyN === n ? ' ok' : '') : (e.hoyN ? ' ok' : '')) }, det),
     badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
@@ -2744,6 +2753,8 @@ function destNodes(sh) {
   const g = S.guardadas && S.guardadas[sh.id];
   const bo = S.borr && S.borr[sh.id];
   if (bo && sheetHasData(S, sh)) { const fl = camposFaltantes(sh); return ['Borrador de las ' + fmtHora(bo.fecha) + ' (todavía no se envió). ' + (fl.length ? 'Faltan: ' + fl.map(nombreCampo).join(', ') + '.' : 'Ya está completa: tocá Guardar planilla para enviarla.')]; }
+  const ot = otroTurno(sh.id);
+  if (ot && !(g && g.corrigiendo)) return [h('b', { class: 'yaotro' }, 'Ya la guardó ' + (ot.operador || 'otro operador') + ' a las ' + fmtHora(ot.fecha) + ' en este turno.'), ' Si es otra toma, cargala igual; si no, no hace falta.'];
   if (g && g.corrigiendo) return ['Corrigiendo la lectura de las ' + fmtHora(g.fecha) + ': al guardar la reemplaza. ', h('button', { class: 'link', type: 'button', onclick: () => cancelarCorreccion(sh) }, 'Cancelar')];
   if (g) return ['Última lectura guardada ' + fmtHora(g.fecha) + '. ', ULT[sh.id] ? h('button', { class: 'link', type: 'button', onclick: () => corregirUltima(sh) }, 'Corregir esa lectura') : null];
   return [FB_OK ? 'Se guarda con la fecha y la hora, y queda para las planillas Excel.' : 'Sin conexión: abrí la app una vez con señal.'];
@@ -2979,9 +2990,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-13g';
+const APP_VER = '2026-12-16a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612131130;
+const APP_FECHA = 202612162100;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4733,8 +4744,57 @@ function xlIniciar() {
     pintarXL();
   }, e => console.error(e));
 }
+/* ---- Lo guardado en este turno por cualquier celular: si dos salen a cargar, cada uno ve lo que ya guardó el otro ---- */
+let EQT = {}, eqtUnsub = null, eqtDesde = '', eqtPrimera = true;
+// inicio del turno: 07:00 o 19:00 (de 00 a 07 es el turno noche que empezó el día anterior a las 19)
+function turnoIni(d) {
+  d = d || new Date(); const x = new Date(d), hr = d.getHours();
+  if (hr >= 7 && hr < 19) x.setHours(7, 0, 0, 0);
+  else { if (hr < 7) x.setDate(x.getDate() - 1); x.setHours(19, 0, 0, 0); }
+  return x;
+}
+const turnoDesde = () => stampOf(turnoIni()).fecha;
+const esMio = x => !!x && ((S.guardadas && Object.values(S.guardadas).some(g => g && g.env === x.env)) || (!!S.legajo && String(x.legajo) === String(S.legajo).trim()));
+function eqtIniciar() {
+  if (!FB_OK || !modoCarga() || habBloqueado()) return;
+  const ini = turnoIni(), desde = stampOf(ini).fecha;
+  if (eqtUnsub && eqtDesde === desde) return;
+  if (eqtUnsub) { eqtUnsub(); eqtUnsub = null; }
+  eqtDesde = desde; EQT = {}; eqtPrimera = true;
+  // un tramo chico de la base (lo del turno), y después solo los cambios: no gasta lecturas de más
+  eqtUnsub = FDB.collection(KTI_COL).where('clientTs', '>=', ini.getTime() - 3600e3).onSnapshot(snap => {
+    const nuevo = {};
+    snap.forEach(d => {
+      const r = d.data();
+      if (r.tipo !== 'planilla' || !BY[r.sheetId]) return;
+      const fe = r.fechaPdf || '';
+      if (fe < eqtDesde) return;
+      const ya = nuevo[r.sheetId];
+      if (ya && ya.fecha + ya.ts >= fe + (r.clientTs || 0)) return;
+      let v = null; try { const st = JSON.parse(r.estado); v = (st && st.v && st.v[r.sheetId]) || null; } catch (e) {}
+      nuevo[r.sheetId] = { env: d.id, fecha: fe, ts: r.clientTs || 0, operador: r.operador || '', legajo: r.legajo || '', v, tempC: r.tempC || null };
+    });
+    const llegaron = eqtPrimera ? [] : Object.keys(nuevo).filter(id => (!EQT[id] || EQT[id].env !== nuevo[id].env) && !esMio(nuevo[id]));
+    EQT = nuevo; eqtPrimera = false;
+    computeLast();
+    if (llegaron.length) toast(llegaron.length === 1 ? (nuevo[llegaron[0]].operador || 'Otro operador') + ' guardó ' + BY[llegaron[0]].title + ' (' + fmtHora(nuevo[llegaron[0]].fecha) + ').' : 'Otros operadores guardaron ' + llegaron.length + ' equipos.');
+    if (view.name === 'home') { if (OPEN) paintDest(); else render(true); }
+  }, e => console.error(e));
+}
+// lo último guardado en este turno de un equipo, por este celular o por otro
+function guardadoTurno(id) {
+  const desde = eqtDesde || turnoDesde();
+  const g = S.guardadas && S.guardadas[id], r = EQT[id];
+  const loc = g && g.fecha && g.fecha >= desde ? { fecha: g.fecha, operador: S.operador, propio: true, env: g.env } : null;
+  const rem = r ? { fecha: r.fecha, operador: r.operador, propio: esMio(r), env: r.env } : null;
+  if (!loc) return rem; if (!rem) return loc;
+  return rem.fecha > loc.fecha ? rem : loc;
+}
+// si lo último del turno lo guardó otro operador
+function otroTurno(id) { const x = guardadoTurno(id); return x && !x.propio ? x : null; }
+setInterval(() => { if (!S || !modoCarga()) return; const antes = eqtDesde; eqtIniciar(); if (antes && eqtDesde !== antes && view.name === 'home' && !OPEN) render(true); }, 60e3);
 habPreparar();
-HAB_LISTO.then(() => { iniciarRecibidos(); xlIniciar(); });
+HAB_LISTO.then(() => { iniciarRecibidos(); xlIniciar(); eqtIniciar(); });
 
 /* ---------- Historial ---------- */
 function histView() {
