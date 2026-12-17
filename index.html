@@ -735,6 +735,12 @@ body.pcx main { padding: 18px 20px 40px; }
 .texp .tch h3::after { content: " · KTI y DEW POINT"; color: var(--ink3); font-weight: 500; }
 
 .yaotro { color: var(--warn); font-weight: 600; }
+
+/* opciones de 4 o más botones (ej. nivel 0 · 1/4 · 1/2 · 3/4 · Lleno): van debajo del nombre, a todo el ancho */
+.row:has(.seg .segb:nth-child(4)) { flex-wrap: wrap; row-gap: 8px; }
+.row:has(.seg .segb:nth-child(4)) > .lab { flex: 1 1 100%; }
+.row:has(.seg .segb:nth-child(4)) .seg { flex: 1 1 100%; width: 100%; max-width: none; }
+.row:has(.seg .segb:nth-child(4)) .segb { flex: 1 1 0; min-width: 0; padding: 0 4px; }
 </style>
 </head>
 <body>
@@ -1131,7 +1137,15 @@ const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
 ] }];
 // KTI: compresores de aire (Atlas Copco y K-001): en servicio y presión
 const AIREKTI_EQ = [['ac1', 'Atlas Copco'], ['k001', 'K-001']];
-const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'kg/cm²')] }));
+const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'kg/cm²')].concat(k === 'k001' ? [opt('k001_arr', 'Arranque', ['Manual', 'Automático'])] : []) }));
+// KTI: torres de Fabra (vieja y nueva): nivel y si está en servicio
+const NIV_TORRE = ['0', '1/4', '1/2', '3/4', 'Lleno'];
+const TORRES_GROUPS = [['tv', 'Torre de Fabra vieja'], ['tn', 'Torre de Fabra nueva']].map(([k, t]) => ({ t, f: [opt(k + '_niv', 'Nivel', NIV_TORRE), tog(k + '_serv', 'En servicio')] }));
+addSheet({ id: 'torres', carpeta: 'TORRES', grp: 'Torres de Fabra', title: 'Torres de Fabra', fluid: 'water', groups: TORRES_GROUPS });
+// KTI: filtros coalescentes D95.0101A y B: cuánto líquido tienen
+const NIV_COAL = ['Vacío', 'Medio', 'Lleno'];
+const COAL_GROUPS = [['ca', 'D95.0101A'], ['cb', 'D95.0101B']].map(([k, t]) => ({ t, f: [opt(k + '_liq', 'Líquido acumulado', NIV_COAL), tog(k + '_dren', 'Se drenó')] }));
+addSheet({ id: 'coal', carpeta: 'FILTROS', grp: 'Filtros coalescentes', title: 'Filtros coalescentes D95.0101A / B', fluid: 'gas', groups: COAL_GROUPS });
 addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
 // DEW POINT: fosas (nivel en %) con sus bombas Wilden, y el bombón
 const FOSAS_GROUPS = [
@@ -1187,13 +1201,15 @@ const SECCIONES = [
   { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'], ic: 'clock' },
   { id: 'airekti', corto: 'Aire', nm: 'Compresores de aire', ids: ['airekti'], ic: 'fan' },
   { id: 'fosakti', corto: 'Fosa', nm: 'Fosa', ids: ['fosakti'], ic: 'drop' },
+  { id: 'torres', corto: 'Torres', nm: 'Torres de Fabra', ids: ['torres'], ic: 'tank' },
+  { id: 'coal', corto: 'Filtros', nm: 'Filtros coalescentes', ids: ['coal'], ic: 'drop' },
   { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
 const PLANTAS = [
-  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'aceite', 'ablan'], ic: 'gauge' },
+  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'torres', 'coal', 'aceite', 'ablan'], ic: 'gauge' },
   { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick', 'rci'], ic: 'tank' },
 ].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
 const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
@@ -2990,9 +3006,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-16a';
+const APP_VER = '2026-12-16c';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612162100;
+const APP_FECHA = 202612162145;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3298,7 +3314,9 @@ const NOV_RESP = ['Electricidad', 'Instrumentación y Control', 'Mecánica', 'Se
 // equipos que en los avisos van por separado aunque se carguen juntos
 const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-501B'], airekti: ['Compresor de aire Atlas Copco', 'Compresor de aire K-001'],
   fosas: ['Fosa redonda', 'Bomba Wilden · fosa redonda', 'Fosa cuadrada', 'Bomba Wilden · fosa cuadrada', 'Bombón'],
-  fosakti: ['Fosa KTI', 'Bomba Wilden N°1 · fosa KTI', 'Bomba Wilden N°2 · fosa KTI'] };
+  fosakti: ['Fosa KTI', 'Bomba Wilden N°1 · fosa KTI', 'Bomba Wilden N°2 · fosa KTI'],
+  torres: ['Torre de Fabra vieja', 'Torre de Fabra nueva'],
+  coal: ['Filtro coalescente D95.0101A', 'Filtro coalescente D95.0101B'] };
 const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
 // criticidad del aviso: medio (ámbar), alto (amarillo), urgente (rojo)
 const NOV_CRIT = [{ v: 'medio', l: 'Medio' }, { v: 'alto', l: 'Alto' }, { v: 'urgente', l: 'Urgente' }];
@@ -4132,6 +4150,9 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
       cols.forEach(([, k, tipo, apagado], j) => {
         if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 't') { const t = x ? (v[k] || '') : null; if (t && t.length > 20) ws.getRow(rr).height = Math.max(ws.getRow(rr).height || 20, Math.min(110, 13 * Math.ceil(t.length / 18))); xs(ws, rr, 3 + j, t, { font: { size: 9 }, align: { horizontal: 'left', vertical: 'middle', wrapText: true } }); }
+        else if (tipo === 'o') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else if (tipo === 'c') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Lleno' ? 'FFC0392B' : t === 'Medio' ? 'FFB7791F' : t === 'Vacío' ? 'FF1E7B34' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else if (tipo === 's') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'Sí' : 'No') : null, { font: { bold: true, size: 10, color: { argb: x && on ? 'FF1E5C8C' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'k') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'OK' ? 'FF1E7B34' : t === 'Bajo' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'v') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Abierta' ? 'FF1E7B34' : t === 'Cerrada' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt });
@@ -4186,6 +4207,8 @@ const XL_SECC = [
   { id: 'rci', label: 'RCI', ids: ['rciP401A', 'rciP402', 'rciP401B', 'rciCumm'] },
   { id: 'airekti', label: 'Compresores de aire', ids: ['airekti'] },
   { id: 'fosakti', label: 'Fosa KTI', ids: ['fosakti'] },
+  { id: 'torres', label: 'Torres de Fabra', ids: ['torres'] },
+  { id: 'coal', label: 'Filtros coalescentes', ids: ['coal'] },
   { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'] },
 ];
 async function bajarExcel(sec) {
@@ -4209,7 +4232,9 @@ async function bajarExcel(sec) {
       else if (sec.id === 'ablan') hojaAblandadorDia(wb, nom, dia, delDia);
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
-      else if (sec.id === 'airekti') hojaAireKtiDia(wb, nom, dia, delDia);
+      else if (sec.id === 'airekti') hojaBloquesDia(wb, nom, dia, delDia, 'COMPRESORES DE AIRE · KTI', [['airekti', 'Atlas Copco · K-001', [['Atlas Copco', 'ac1_serv', 'b', 'Reserva'], ['Atlas Copco · presión (kg/cm²)', 'ac1_p'], ['K-001', 'k001_serv', 'b', 'Reserva'], ['K-001 · presión (kg/cm²)', 'k001_p'], ['K-001 · arranque', 'k001_arr', 'o']], '#,##0.##']]);
+      else if (sec.id === 'torres') hojaBloquesDia(wb, nom, dia, delDia, 'TORRES DE FABRA · KTI', [['torres', 'Torres de Fabra', [['Vieja · nivel', 'tv_niv', 'o'], ['Vieja · servicio', 'tv_serv', 'b'], ['Nueva · nivel', 'tn_niv', 'o'], ['Nueva · servicio', 'tn_serv', 'b']], '@']]);
+      else if (sec.id === 'coal') hojaBloquesDia(wb, nom, dia, delDia, 'FILTROS COALESCENTES · KTI', [['coal', 'Filtros coalescentes D95.0101A / B', [['D95.0101A · líquido', 'ca_liq', 'c'], ['D95.0101A · se drenó', 'ca_dren', 's'], ['D95.0101B · líquido', 'cb_liq', 'c'], ['D95.0101B · se drenó', 'cb_dren', 's']], '@']]);
       else if (sec.id === 'rci') hojaBloquesDia(wb, nom, dia, delDia, 'RCI · PRUEBA SEMANAL RED CONTRA INCENDIO PTG', [
         ['rciP401A', 'P-401A · Electrobomba 500 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
         ['rciP402', 'P-402 · Electrobomba 120 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
@@ -4231,7 +4256,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], rci: ['drop', 'Prueba semanal red contra incendio PTG'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], torres: ['tank', 'Vieja · nueva: nivel y servicio'], coal: ['drop', 'D95.0101A · D95.0101B'], rci: ['drop', 'Prueba semanal red contra incendio PTG'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
