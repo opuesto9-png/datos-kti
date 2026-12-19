@@ -741,6 +741,18 @@ body.pcx main { padding: 18px 20px 40px; }
 .row:has(.seg .segb:nth-child(4)) > .lab { flex: 1 1 100%; }
 .row:has(.seg .segb:nth-child(4)) .seg { flex: 1 1 100%; width: 100%; max-width: none; }
 .row:has(.seg .segb:nth-child(4)) .segb { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.novfotos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.novth { position: relative; width: 84px; height: 84px; padding: 0; border-radius: 10px; overflow: hidden; border: 1px solid #263740; background: #0B1318; }
+.novth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.novthx { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 17px; line-height: 1; }
+.novfbtn { min-height: 48px; }
+.novfotos.pc { margin: 4px 0 10px; }
+.novfotos.pc .novth { width: 120px; height: 90px; cursor: zoom-in; }
+.novfdlg { max-width: min(92vw, 1000px); }
+.novfdlg img { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto 12px; border-radius: 10px; }
+.novpie { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -3011,9 +3023,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-16e';
+const APP_VER = '2026-12-18b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612162230;
+const APP_FECHA = 202612182145;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3345,6 +3357,21 @@ function novedadDialogo() {
   const err = h('p', { class: 'suerr' });
   resp.addEventListener('change', () => { err.textContent = ''; });
   crit.addEventListener('change', () => { err.textContent = ''; });
+  // fotos del equipo (opcional, hasta 3): se achican antes de enviar
+  const FOT = [], MAXF = 3;
+  const fin = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'sr-only', 'aria-label': 'Sacar foto' });
+  const fotosEl = h('div', { class: 'novfotos' });
+  const pintarF = () => {
+    fotosEl.replaceChildren(...FOT.map((f, i) => h('span', { class: 'novth' }, h('img', { src: f.d, alt: 'Foto ' + (i + 1) }),
+      h('button', { type: 'button', class: 'novthx', 'aria-label': 'Quitar foto ' + (i + 1), onclick: () => { FOT.splice(i, 1); pintarF(); } }, '×'))),
+      FOT.length < MAXF ? h('button', { type: 'button', class: 'btn novfbtn', onclick: () => fin.click() }, FOT.length ? '+ Otra foto' : 'Sacar foto del equipo') : null);
+  };
+  fin.addEventListener('change', async () => {
+    const fs = [...(fin.files || [])].slice(0, MAXF - FOT.length); fin.value = '';
+    for (const f of fs) { try { FOT.push(await shrink(f)); } catch (e) { toast('No se pudo leer la foto.'); } }
+    pintarF();
+  });
+  pintarF();
   const close = () => ovl.remove();
   const enviar = async () => {
     const t = txt.value.trim();
@@ -3358,13 +3385,21 @@ function novedadDialogo() {
     let ref, p;
     try {
       ref = FDB.collection(KTI_COL).doc();
-      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', nFotos: FOT.length, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
       ENVIOS[ref.id] = p;
+      // las fotos van aparte: si alguna falla, la novedad igual llega
+      var pf = FOT.map((f, i) => FDB.collection(KTI_FOTOS).doc(ref.id + '_' + i).set({ envio: ref.id, i, d: f.d, w: f.w || 0, h: f.h || 0, aviso: true }));
     } catch (e) { err.textContent = 'No se pudo enviar (' + (e.message || e) + ').'; return; }
     close(); busy(true, 'Enviando novedad…');
     const res = await esperarEnvio(ref.id, navigator.onLine === false ? 300 : 7000);
     busy(false);
     if (res.error) { await ask('No se envió la novedad', motivoEnvio(res.error), [{ id: 'ok', label: 'Entendido', kind: 'primary' }]); return; }
+    if (pf.length && !res.cola) {
+      busy(true, 'Enviando ' + (pf.length === 1 ? 'la foto' : 'las fotos') + '…');
+      const r2 = await Promise.race([Promise.allSettled(pf), new Promise(r => setTimeout(() => r(null), 30000))]);
+      busy(false);
+      if (r2 && r2.some(x => x.status === 'rejected')) { toast('La novedad llegó, pero ' + (pf.length === 1 ? 'la foto no se pudo enviar.' : 'alguna foto no se pudo enviar.')); return; }
+    }
     toast(res.cola ? 'Sin señal: la novedad queda en ' + habEste().toLowerCase() + ' y se envía sola cuando haya señal.' : 'Novedad enviada a la compu.');
   };
   const ovl = h('div', { class: 'ovl', onclick: e => { if (e.target === ovl) close(); } },
@@ -3373,7 +3408,8 @@ function novedadDialogo() {
       h('label', { class: 'novlab' }, h('span', null, 'Sector / equipo'), sel),
       h('div', { class: 'novlab' }, h('span', null, '¿Quién lo tiene que hacer?'), resp),
       h('label', { class: 'novlab' }, h('span', null, 'Novedad'), txt),
-      h('div', { class: 'novlab' }, h('span', null, 'Criticidad'), crit), err,
+      h('div', { class: 'novlab' }, h('span', null, 'Criticidad'), crit),
+      h('div', { class: 'novlab' }, h('span', null, 'Fotos (opcional)'), fotosEl, fin), err,
       h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancelar'),
         h('button', { class: 'btn primary', type: 'button', onclick: enviar }, 'Enviar'))));
   document.body.append(ovl); txt.focus();
@@ -4695,6 +4731,44 @@ function novBanner() {
     h('span', { class: 'nbdot', 'aria-hidden': 'true' }), (cmax ? (urg ? '¡URGENTE! ' : cmax.toUpperCase() + ' · ') : '') + (l.length === 1 ? 'Hay 1 novedad nueva' : 'Hay ' + l.length + ' novedades nuevas') + ' — ' + l[0].area + ': ' + l[0].texto.slice(0, 80) + (l[0].texto.length > 80 ? '…' : ''), h('span', { class: 'nbver' }, 'Ver novedades →'));
 }
 let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
+// ---- fotos de las novedades (compu) ----
+const NOV_FOTOS = new Map();
+async function novFotos(x) {
+  const c = NOV_FOTOS.get(x.id);
+  if (c && c.length >= x.nFotos) return c;
+  const fotos = [];
+  try { const s = await FDB.collection(KTI_FOTOS).where('envio', '==', x.id).get(); s.forEach(d => { const f = d.data(); fotos[f.i] = { d: f.d, w: f.w, h: f.h }; }); } catch (e) { console.error(e); }
+  const l = fotos.filter(Boolean); NOV_FOTOS.set(x.id, l); return l;
+}
+function novFotosEl(x) {
+  const el = h('div', { class: 'novfotos pc' }, h('span', { class: 'tmut' }, 'Cargando ' + (x.nFotos === 1 ? 'la foto' : 'las ' + x.nFotos + ' fotos') + '…'));
+  novFotos(x).then(l => {
+    if (!l.length) { el.replaceChildren(h('span', { class: 'tmut' }, 'La foto todavía no llegó (se envía después de la novedad).')); setTimeout(() => { const n = novFotosEl(x); if (el.isConnected) el.replaceWith(n); }, 15000); return; }
+    el.replaceChildren(...l.map((f, i) => h('button', { type: 'button', class: 'novth', title: 'Ver foto ' + (i + 1), onclick: () => novVerFoto(x, f, i) }, h('img', { src: f.d, alt: 'Foto ' + (i + 1) + ' de ' + x.area }))));
+  });
+  return el;
+}
+const novNombreFoto = (x, i) => safe('Novedad ' + x.area + ' ' + stampOf(new Date(x.ts)).fecha.replace('T', ' ').replace(':', '') + ' foto ' + (i + 1)) + '.jpg';
+async function novCopiarFoto(f) {
+  try {
+    const im = new Image(); im.src = f.d; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    const b = await new Promise(r => c.toBlob(r, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+    toast('Foto copiada: pegala en el correo con Ctrl+V.');
+  } catch (e) { toast('No se pudo copiar. Usá "Bajar foto".'); }
+}
+function novBajarFoto(x, f, i) { const a = h('a', { href: f.d, download: novNombreFoto(x, i) }); document.body.append(a); a.click(); a.remove(); }
+function novVerFoto(x, f, i) {
+  const close = () => o.remove();
+  const o = h('div', { class: 'ovl', onclick: e => { if (e.target === o) close(); } },
+    h('div', { class: 'dlg novfdlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Foto de la novedad' },
+      h('img', { src: f.d, alt: 'Foto ' + (i + 1) + ' de ' + x.area }),
+      h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: () => novCopiarFoto(f) }, 'Copiar foto'),
+        h('button', { class: 'btn', type: 'button', onclick: () => novBajarFoto(x, f, i) }, 'Bajar foto'),
+        h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Cerrar'))));
+  document.body.append(o);
+}
 function novPanel() {
   const vis = novVisto();
   const nArch = NOVS.filter(x => x.arch).length;
@@ -4717,6 +4791,7 @@ function novPanel() {
         h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), critTag(x), x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
         h('p', { class: 'novtexto' }, x.texto),
+        x.nFotos ? novFotosEl(x) : null,
         h('div', { class: 'novpie' }, h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
     }) : h('p', { class: 'tmut' }, NOV_VER_ARCH ? 'No hay novedades archivadas' + (NOV_FILTRO ? ' para ' + NOV_FILTRO : '') + '.' : NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
 }
@@ -4764,7 +4839,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
