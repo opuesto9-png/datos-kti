@@ -736,11 +736,11 @@ body.pcx main { padding: 18px 20px 40px; }
 
 .yaotro { color: var(--warn); font-weight: 600; }
 
-/* opciones de 4 o más botones (ej. nivel 0 · 1/4 · 1/2 · 3/4 · Lleno): van debajo del nombre, a todo el ancho */
-.row:has(.seg .segb:nth-child(4)) { flex-wrap: wrap; row-gap: 8px; }
-.row:has(.seg .segb:nth-child(4)) > .lab { flex: 1 1 100%; }
-.row:has(.seg .segb:nth-child(4)) .seg { flex: 1 1 100%; width: 100%; max-width: none; }
-.row:has(.seg .segb:nth-child(4)) .segb { flex: 1 1 0; min-width: 0; padding: 0 4px; }
+/* opciones de 3 o más botones (ej. nivel 0 · 1/4 · 1/2 · 3/4 · Lleno): van debajo del nombre, a todo el ancho */
+.row:has(.seg .segb:nth-child(3)) { flex-wrap: wrap; row-gap: 8px; }
+.row:has(.seg .segb:nth-child(3)) > .lab { flex: 1 1 100%; }
+.row:has(.seg .segb:nth-child(3)) .seg { flex: 1 1 100%; width: 100%; max-width: none; }
+.row:has(.seg .segb:nth-child(3)) .segb { flex: 1 1 0; min-width: 0; padding: 0 4px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .novfotos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -767,6 +767,9 @@ body.inicio .ini-version { margin-top: auto; padding-top: 8px; }
 body.inicio .tcardk { margin-top: 8px; }
 body.inicio .k-sec { margin-top: 26px; }
 .psub { font-size: 13.5px; color: var(--ink2); margin-top: -6px; }
+
+.kchip.toca { color: #6AB7FF; border-color: rgba(106,183,255,.45); background: rgba(106,183,255,.07); }
+.pbar.noprog { opacity: .45; }
 </style>
 </head>
 <body>
@@ -1145,10 +1148,9 @@ const CROMA_GROUPS = [{ t: 'Cromatógrafo Dew Point', f: [
   num('nitro', 'Nitrógeno', 'psi'),
 ] }];
 addSheet({ id: 'croma', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Cromatógrafo Dew Point', fluid: 'gas', groups: CROMA_GROUPS });
-const AIRE_GROUPS = [{ t: 'Horas de servicio', f: [
-  num('k501a_h', 'K-501A · Horas de servicio', 'h'),
-  num('k501b_h', 'K-501B · Horas de servicio', 'h'),
-] }];
+// estado de un compresor de aire: en servicio, en reserva o fuera de servicio
+const EST_COMP = ['En servicio', 'Reserva', 'Fuera de servicio'];
+const AIRE_GROUPS = [['k501a', 'K-501A'], ['k501b', 'K-501B']].map(([k, t]) => ({ t, f: [opt(k + '_est', 'Estado', EST_COMP), num(k + '_h', 'Horas de servicio', 'h')] }));
 addSheet({ id: 'aire', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Compresores de aire K-501A / K-501B', fluid: 'steel', groups: AIRE_GROUPS });
 // Tanque australiano: nivel en % de cada lado y estado de la válvula de ingreso de cada lado
 const VALV = ['Abierta', 'Cerrada'];
@@ -1164,7 +1166,7 @@ const V300_GROUPS = [{ t: 'Glicol nuevo', f: [
 ] }];
 // KTI: compresores de aire (Atlas Copco y K-001): en servicio y presión
 const AIREKTI_EQ = [['ac1', 'Atlas Copco'], ['k001', 'K-001']];
-const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [tog(k + '_serv', 'En servicio'), num(k + '_p', 'Presión', 'kg/cm²')].concat(k === 'k001' ? [opt('k001_arr', 'Arranque', ['Manual', 'Automático'])] : []) }));
+const AIREKTI_GROUPS = AIREKTI_EQ.map(([k, t]) => ({ t, f: [opt(k + '_est', 'Estado', EST_COMP), num(k + '_p', 'Presión', 'kg/cm²')].concat(k === 'k001' ? [opt('k001_arr', 'Arranque', ['Manual', 'Automático'])] : []) }));
 // KTI: torres de Fabra (vieja y nueva): nivel y si está en servicio
 const NIV_TORRE = ['0', '1/4', '1/2', '3/4', 'Lleno'];
 const TORRES_GROUPS = [['tv', 'Torre de Fabra vieja'], ['tn', 'Torre de Fabra nueva']].map(([k, t]) => ({ t, f: [opt(k + '_niv', 'Nivel', NIV_TORRE), tog(k + '_serv', 'En servicio')] }));
@@ -1227,14 +1229,14 @@ const SECCIONES = [
   { id: 'tanques', nm: 'Tanques', ids: ['tanques'], ic: 'tank' },
   { id: 'mc', corto: 'Motos', nm: 'Motocompresores', ids: ['mc1', 'mc2', 'mc3', 'mc5', 'mc6'], ic: 'engine' },
   { id: 'frick', corto: 'Frick', nm: 'Compresores Frick', ids: ['frickA', 'frickB'], ic: 'bolt' },
-  { id: 'rci', corto: 'RCI', nm: 'RCI', ids: ['rciP401A', 'rciP402', 'rciP401B', 'rciCumm'], ic: 'drop' },
+  { id: 'rci', corto: 'RCI', dias: [4, 5], nm: 'RCI', ids: ['rciP401A', 'rciP402', 'rciP401B', 'rciCumm'], ic: 'drop' },
   { id: 'recorrida', nm: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'], ic: 'clock' },
   { id: 'airekti', corto: 'Aire', nm: 'Compresores de aire', ids: ['airekti'], ic: 'fan' },
   { id: 'fosakti', corto: 'Fosa', nm: 'Fosa', ids: ['fosakti'], ic: 'drop' },
   { id: 'torres', corto: 'Torres', nm: 'Torres de Fabra', ids: ['torres'], ic: 'tank' },
   { id: 'coal', corto: 'Filtros', nm: 'Filtros coalescentes', ids: ['coal'], ic: 'drop' },
   { id: 'pc1', corto: 'PC1', nm: 'Descarga PC1', ids: ['pc1'], ic: 'gauge' },
-  { id: 'aceite', corto: 'Aceite', nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
+  { id: 'aceite', corto: 'Aceite', dias: [2], nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
@@ -2200,13 +2202,14 @@ function homeView() {
 function plantaTile(p) {
   const est = p.secc.map(id => seccEstado(SECC_BY[id]));
   const sin = est.reduce((t, e) => t + e.sin, 0), borr = est.reduce((t, e) => t + e.borr, 0);
-  const tot = p.secc.reduce((t, id) => t + SECC_BY[id].ids.length, 0), hoy = est.reduce((t, e) => t + e.hoyN, 0);
+  const cuenta = p.secc.map(id => programadaHoy(SECC_BY[id]));
+  const tot = p.secc.reduce((t, id, i) => t + (cuenta[i] ? SECC_BY[id].ids.length : 0), 0), hoy = est.reduce((t, e, i) => t + (cuenta[i] ? Math.min(e.hoyN, SECC_BY[p.secc[i]].ids.length) : 0), 0);
   const badges = [];
   if (sin) badges.push(h('span', { class: 'sbadge warn' }, sin + ' sin guardar'));
   if (borr) badges.push(h('span', { class: 'sbadge borr' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
   const barras = h('span', { class: 'pbars', style: 'grid-template-columns:repeat(' + p.secc.length + ',minmax(0,1fr))' }, p.secc.map((id, i) => {
     const x = SECC_BY[id], e = est[i], pct = Math.round(100 * e.hoyN / x.ids.length);
-    return h('span', { class: 'pbar' + (e.sin || e.borr ? ' warn' : '') + (pct ? '' : ' cero') },
+    return h('span', { class: 'pbar' + (e.sin || e.borr ? ' warn' : '') + (pct ? '' : ' cero') + (cuenta[i] ? '' : ' noprog'), title: cuenta[i] ? '' : 'Se carga los ' + diasTxt(x) },
       h('span', { class: 'pbar-t' }, h('i', { style: 'width:' + (e.sin || e.borr ? Math.max(pct, 50) : pct) + '%' })), h('span', { class: 'pbar-l' }, x.corto || x.nm));
   }));
   const chev = h('span', { class: 'pchev', 'aria-hidden': 'true' }); chev.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
@@ -2217,10 +2220,13 @@ function plantaTile(p) {
 }
 // tarjeta del turno: cuántos equipos se guardaron hoy (anillo), borradores y quién está
 function turnoCard() {
-  const secs = PLANTAS.flatMap(p => p.secc.map(id => SECC_BY[id]));
-  const est = secs.map(seccEstado);
+  const todas = PLANTAS.flatMap(p => p.secc.map(id => SECC_BY[id]));
+  const secs = todas.filter(programadaHoy);
+  const est = secs.map(seccEstado), estT = todas.map(seccEstado);
   const tot = secs.reduce((t, x) => t + x.ids.length, 0), hoy = est.reduce((t, e) => t + e.hoyN, 0);
-  const sin = est.reduce((t, e) => t + e.sin, 0), borr = est.reduce((t, e) => t + e.borr, 0);
+  const sin = estT.reduce((t, e) => t + e.sin, 0), borr = estT.reduce((t, e) => t + e.borr, 0);
+  // recordatorio de lo que toca hoy (carga de aceite, prueba de RCI) si todavía no se hizo
+  const tocaHoy = secs.filter(x => x.dias && seccEstado(x).hoyN < x.ids.length);
   const d = new Date(), hr = d.getHours(), DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const lbl = (hr >= 7 && hr < 19 ? 'Turno día' : 'Turno noche') + ' · ' + DIAS[d.getDay()] + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
   const C = 238.76, frac = tot ? hoy / tot : 0;
@@ -2233,6 +2239,7 @@ function turnoCard() {
   const chips = [];
   if (borr) chips.push(h('span', { class: 'kchip amb' }, borr + (borr === 1 ? ' borrador' : ' borradores')));
   if (sin) chips.push(h('span', { class: 'kchip amb' }, sin + ' sin guardar'));
+  tocaHoy.forEach(x => chips.push(h('span', { class: 'kchip toca' }, 'Hoy toca: ' + x.nm)));
   chips.push(h('span', { class: 'kchip mono' }, hr >= 7 && hr < 19 ? '07:00 → 19:00' : '19:00 → 07:00'));
   return h('button', { class: 'tcardk', type: 'button', onclick: () => go({ name: 'turno' }), 'aria-label': hoy + ' de ' + tot + ' equipos guardados en el turno. Datos del turno' },
     ring, h('span', { class: 'tck' }, h('span', { class: 'k-lbl' }, lbl),
@@ -2266,7 +2273,8 @@ function seccTile(x) {
   const badges = [];
   if (e.sin) badges.push(h('span', { class: 'sbadge warn' }, e.sin + ' sin guardar'));
   if (e.borr) badges.push(h('span', { class: 'sbadge borr' }, e.borr + (e.borr === 1 ? ' borrador' : ' borradores')));
-  const det = n > 1 ? (e.hoyN ? e.hoyN + ' de ' + n + ' guardados en el turno' : n + ' equipos') : (e.hoyN ? 'Guardado en el turno' : 'Sin guardar en el turno');
+  const prog = programadaHoy(x), cuando = x.dias ? (prog ? 'Hoy toca' : 'Se carga los ' + diasTxt(x)) : '';
+  const det = x.dias && !e.hoyN ? cuando + (n > 1 ? ' · ' + n + ' equipos' : '') : n > 1 ? (e.hoyN ? e.hoyN + ' de ' + n + ' guardados' + (x.dias ? ' esta semana' : ' en el turno') : n + ' equipos') : (e.hoyN ? 'Guardado' + (x.dias ? '' : ' en el turno') : 'Sin guardar en el turno');
   return h('button', { class: 'secc-tile' + (e.sin ? ' pend' : ''), type: 'button', onclick: () => entrarSeccion(x.id) },
     ic, h('span', { class: 'secc-nm' }, x.nm), h('span', { class: 'secc-det' + (n > 1 ? (e.hoyN === n ? ' ok' : '') : (e.hoyN ? ' ok' : '')) }, det),
     badges.length ? h('span', { class: 'secc-badges' }, badges) : null);
@@ -3041,9 +3049,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-18c';
+const APP_VER = '2026-12-19b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612182300;
+const APP_FECHA = 202612190100;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4178,7 +4186,7 @@ function hojaFrickDia(wb, nombre, dia, de) {
 function hojaRecorridaDia(wb, nombre, dia, lect) {
   hojaBloquesDia(wb, nombre, dia, lect, 'RECORRIDA', [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
-    ['aire', 'Compresores de aire · horas de servicio', [['K-501A (h)', 'k501a_h'], ['K-501B (h)', 'k501b_h']], '#,##0'],
+    ['aire', 'Compresores de aire K-501A / K-501B', [['K-501A · estado', 'k501a_est', 'e'], ['K-501A (h)', 'k501a_h'], ['K-501B · estado', 'k501b_est', 'e'], ['K-501B (h)', 'k501b_h']], '#,##0'],
     ['taus', 'TK australiano · nivel, válvulas de ingreso y recirculación', [['Lado sur (%)', 'taus_sur'], ['Válvula ingreso sur', 'taus_vsur', 'v'], ['Recirculación sur (apertura)', 'taus_rsur', 'o'], ['Lado norte (%)', 'taus_norte'], ['Válvula ingreso norte', 'taus_vnorte', 'v'], ['Recirculación norte (apertura)', 'taus_rnorte', 'o']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
     ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b', 'Disponible'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b', 'Disponible'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
@@ -4213,6 +4221,11 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
         else if (tipo === 'o') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'c') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Lleno' ? 'FFC0392B' : t === 'Medio' ? 'FFB7791F' : t === 'Vacío' ? 'FF1E7B34' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 's') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'Sí' : 'No') : null, { font: { bold: true, size: 10, color: { argb: x && on ? 'FF1E5C8C' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
+        else if (tipo === 'e') {
+          // estado del compresor; las lecturas viejas tenían solo la casilla "en servicio" (sin marcar = reserva)
+          const t = x ? (v[k] || (apagado && apagado in v ? (v[apagado] ? 'En servicio' : 'Reserva') : '—')) : null;
+          xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'En servicio' ? 'FF1E7B34' : t === 'Reserva' ? 'FF7F6000' : t === 'Fuera de servicio' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } });
+        }
         else if (tipo === 'k') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'OK' ? 'FF1E7B34' : t === 'Bajo' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'v') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Abierta' ? 'FF1E7B34' : t === 'Cerrada' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: fmt });
@@ -4293,7 +4306,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'ablan') hojaAblandadorDia(wb, nom, dia, delDia);
       else if (sec.id === 'frick') hojaFrickDia(wb, nom, dia, de);
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
-      else if (sec.id === 'airekti') hojaBloquesDia(wb, nom, dia, delDia, 'COMPRESORES DE AIRE · KTI', [['airekti', 'Atlas Copco · K-001', [['Atlas Copco', 'ac1_serv', 'b', 'Reserva'], ['Atlas Copco · presión (kg/cm²)', 'ac1_p'], ['K-001', 'k001_serv', 'b', 'Reserva'], ['K-001 · presión (kg/cm²)', 'k001_p'], ['K-001 · arranque', 'k001_arr', 'o']], '#,##0.##']]);
+      else if (sec.id === 'airekti') hojaBloquesDia(wb, nom, dia, delDia, 'COMPRESORES DE AIRE · KTI', [['airekti', 'Atlas Copco · K-001', [['Atlas Copco · estado', 'ac1_est', 'e', 'ac1_serv'], ['Atlas Copco · presión (kg/cm²)', 'ac1_p'], ['K-001 · estado', 'k001_est', 'e', 'k001_serv'], ['K-001 · presión (kg/cm²)', 'k001_p'], ['K-001 · arranque', 'k001_arr', 'o']], '#,##0.##']]);
       else if (sec.id === 'torres') hojaBloquesDia(wb, nom, dia, delDia, 'TORRES DE FABRA · KTI', [['torres', 'Torres de Fabra', [['Vieja · nivel', 'tv_niv', 'o'], ['Vieja · servicio', 'tv_serv', 'b'], ['Nueva · nivel', 'tn_niv', 'o'], ['Nueva · servicio', 'tn_serv', 'b']], '@']]);
       else if (sec.id === 'pc1') hojaBloquesDia(wb, nom, dia, delDia, 'DESCARGA PC1 · KTI', [['pc1', 'Separador', [['Nivel del separador', 'pc1_liq', 'c'], ['Se purgó', 'pc1_purga', 's']], '@']]);
       else if (sec.id === 'coal') hojaBloquesDia(wb, nom, dia, delDia, 'FILTROS COALESCENTES · KTI', [['coal', 'Filtros coalescentes D95.0101A / B', [['D95.0101A · líquido', 'ca_liq', 'c'], ['D95.0101A · se drenó', 'ca_dren', 's'], ['D95.0101B · líquido', 'cb_liq', 'c'], ['D95.0101B · se drenó', 'cb_dren', 's']], '@']]);
@@ -4880,10 +4893,26 @@ function turnoIni(d) {
   return x;
 }
 const turnoDesde = () => stampOf(turnoIni()).fecha;
+// secciones que se cargan un día puntual (carga de aceite los martes, prueba de RCI jueves o viernes):
+// solo cuentan en "faltan" ese día, y si ya se hizo el jueves no vuelve a figurar pendiente el viernes
+const DIAS_NOM = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+function ventanaSecc(x) {
+  if (!x || !x.dias) return turnoDesde();
+  const ini = turnoIni(); if (!x.dias.includes(ini.getDay())) return null;
+  const d = new Date(ini); d.setHours(7, 0, 0, 0);
+  for (let i = 0; i < 6; i++) { const p = new Date(d); p.setDate(p.getDate() - 1); if (!x.dias.includes(p.getDay())) break; d.setTime(p.getTime()); }
+  return stampOf(d).fecha;
+}
+const programadaHoy = x => !x.dias || !!ventanaSecc(x);
+const diasTxt = x => x.dias.map(n => DIAS_NOM[n]).join(' o ');
+// desde cuándo cuenta lo guardado de un equipo (el turno, o la ventana de su día programado)
+const desdeDe = id => { const x = SECC_BY[seccionDe(id)]; return (x && x.dias && ventanaSecc(x)) || turnoDesde(); };
+// lo más antiguo que hace falta leer de la base para todo lo anterior
+const eqtMinDesde = () => SECCIONES.reduce((m, x) => { const v = x.dias && ventanaSecc(x); return v && v < m ? v : m; }, turnoDesde());
 const esMio = x => !!x && ((S.guardadas && Object.values(S.guardadas).some(g => g && g.env === x.env)) || (!!S.legajo && String(x.legajo) === String(S.legajo).trim()));
 function eqtIniciar() {
   if (!FB_OK || !modoCarga() || habBloqueado()) return;
-  const ini = turnoIni(), desde = stampOf(ini).fecha;
+  const desde = eqtMinDesde(), ini = new Date(desde);
   if (eqtUnsub && eqtDesde === desde) return;
   if (eqtUnsub) { eqtUnsub(); eqtUnsub = null; }
   eqtDesde = desde; EQT = {}; eqtPrimera = true;
@@ -4909,7 +4938,7 @@ function eqtIniciar() {
 }
 // lo último guardado en este turno de un equipo, por este celular o por otro
 function guardadoTurno(id) {
-  const desde = eqtDesde || turnoDesde();
+  const desde = desdeDe(id);
   const g = S.guardadas && S.guardadas[id], r = EQT[id];
   const loc = g && g.fecha && g.fecha >= desde ? { fecha: g.fecha, operador: S.operador, propio: true, env: g.env } : null;
   const rem = r ? { fecha: r.fecha, operador: r.operador, propio: esMio(r), env: r.env } : null;
