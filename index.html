@@ -770,6 +770,13 @@ body.inicio .k-sec { margin-top: 26px; }
 
 .kchip.toca { color: #6AB7FF; border-color: rgba(106,183,255,.45); background: rgba(106,183,255,.07); }
 .pbar.noprog { opacity: .45; }
+
+.clipth { position: relative; }
+.clipbadge { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 6px; background: rgba(0,0,0,.72); color: #fff; font: 600 11px var(--mono); }
+.novayuda { font-size: 12.5px; color: var(--ink3); }
+
+/* diálogos largos (ej. novedad con fotos y clip): se pueden desplazar y no quedan cortados arriba */
+.dlg { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 </style>
 </head>
 <body>
@@ -2640,6 +2647,48 @@ async function shrink(file) {
   if (bmp.close) bmp.close();
   return { d: c.toDataURL('image/jpeg', 0.72), w, h: hh };
 }
+// mini clip: de un video corto saca ~4 imágenes por segundo (máx. 5 s), chicas, para verlo en loop como un GIF.
+// Sin sonido. Así entra en la base igual que las fotos (sin Storage ni plan pago).
+const CLIP_SEG = 5, CLIP_FPS = 4;
+async function clipDeVideo(file) {
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  try {
+    v.src = url;
+    await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('No se pudo leer el video.')); setTimeout(() => rej(new Error('El video tardó demasiado en abrir.')), 20000); });
+    try { await v.play(); v.pause(); } catch (e) {}
+    const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : CLIP_SEG;
+    const n = Math.max(2, Math.floor(Math.min(dur, CLIP_SEG) * CLIP_FPS));
+    const vw = v.videoWidth || 640, vh = v.videoHeight || 480;
+    const intento = async (lado, q) => {
+      const k = Math.min(1, lado / Math.max(vw, vh)), w = Math.max(1, Math.round(vw * k)), hh = Math.max(1, Math.round(vh * k));
+      const c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d');
+      const frames = [];
+      for (let i = 0; i < n; i++) {
+        const t = Math.min(Math.max(0, dur - 0.05), i / CLIP_FPS);
+        await new Promise(res => { let ok = false; const on = () => { if (ok) return; ok = true; v.removeEventListener('seeked', on); res(); }; v.addEventListener('seeked', on); v.currentTime = t; setTimeout(on, 4000); });
+        g.drawImage(v, 0, 0, w, hh); frames.push(c.toDataURL('image/jpeg', q));
+      }
+      return { frames, w, h: hh, fps: CLIP_FPS };
+    };
+    let cl = await intento(480, 0.6);
+    if (cl.frames.join('').length > 1500000) cl = await intento(360, 0.5);
+    return cl;
+  } finally { URL.revokeObjectURL(url); }
+}
+// parte el clip en pedazos que entren en un documento de la base (< 1 MB)
+function clipPartes(cl) {
+  const out = []; let cur = [], tam = 0;
+  cl.frames.forEach(f => { if (cur.length && tam + f.length > 850000) { out.push(cur); cur = []; tam = 0; } cur.push(f); tam += f.length; });
+  if (cur.length) out.push(cur); return out;
+}
+// muestra un clip en loop sobre una imagen
+function clipAnimar(img, frames, fps) {
+  let i = 0; img.src = frames[0];
+  const t = setInterval(() => { if (!img.isConnected) { clearInterval(t); return; } i = (i + 1) % frames.length; img.src = frames[i]; }, 1000 / (fps || CLIP_FPS));
+}
 function photoEl(arr, max) {
   const wrap = h('div');
   if (arr.length) wrap.append(h('div', { class: 'thumbs' }, arr.map((p, i) => h('figure', { class: 'th' },
@@ -3049,9 +3098,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-19b';
+const APP_VER = '2026-12-19c';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612190100;
+const APP_FECHA = 202612190130;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3398,6 +3447,24 @@ function novedadDialogo() {
     pintarF();
   });
   pintarF();
+  // mini clip de 5 segundos (uno por novedad)
+  let CLIP = null;
+  const vin = h('input', { type: 'file', accept: 'video/*', capture: 'environment', class: 'sr-only', 'aria-label': 'Filmar video' });
+  const clipEl = h('div', { class: 'novfotos' });
+  const pintarC = () => {
+    if (!CLIP) { clipEl.replaceChildren(h('button', { type: 'button', class: 'btn novfbtn', onclick: () => vin.click() }, 'Filmar 5 segundos'), h('span', { class: 'novayuda' }, 'Sin sonido. Se usan los primeros 5 segundos.')); return; }
+    const im = h('img', { alt: 'Clip de 5 segundos' });
+    clipEl.replaceChildren(h('span', { class: 'novth clipth' }, im, h('span', { class: 'clipbadge' }, '▶ ' + Math.round(CLIP.frames.length / CLIP.fps) + ' s'),
+      h('button', { type: 'button', class: 'novthx', 'aria-label': 'Quitar el clip', onclick: () => { CLIP = null; pintarC(); } }, '×')));
+    clipAnimar(im, CLIP.frames, CLIP.fps);
+  };
+  vin.addEventListener('change', async () => {
+    const f = vin.files && vin.files[0]; vin.value = ''; if (!f) return;
+    busy(true, 'Preparando el clip…');
+    try { CLIP = await clipDeVideo(f); } catch (e) { toast((e && e.message) || 'No se pudo usar el video.'); }
+    busy(false); pintarC();
+  });
+  pintarC();
   const close = () => ovl.remove();
   const enviar = async () => {
     const t = txt.value.trim();
@@ -3411,20 +3478,21 @@ function novedadDialogo() {
     let ref, p;
     try {
       ref = FDB.collection(KTI_COL).doc();
-      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', nFotos: FOT.length, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', nFotos: FOT.length, clip: CLIP ? { n: CLIP.frames.length, fps: CLIP.fps, w: CLIP.w, h: CLIP.h, partes: clipPartes(CLIP).length } : null, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
       ENVIOS[ref.id] = p;
       // las fotos van aparte: si alguna falla, la novedad igual llega
       var pf = FOT.map((f, i) => FDB.collection(KTI_FOTOS).doc(ref.id + '_' + i).set({ envio: ref.id, i, d: f.d, w: f.w || 0, h: f.h || 0, aviso: true }));
+      if (CLIP) clipPartes(CLIP).forEach((fr, j) => pf.push(FDB.collection(KTI_FOTOS).doc(ref.id + '_clip_' + j).set({ envio: ref.id, clip: true, j, frames: fr, w: CLIP.w, h: CLIP.h, fps: CLIP.fps, aviso: true })));
     } catch (e) { err.textContent = 'No se pudo enviar (' + (e.message || e) + ').'; return; }
     close(); busy(true, 'Enviando novedad…');
     const res = await esperarEnvio(ref.id, navigator.onLine === false ? 300 : 7000);
     busy(false);
     if (res.error) { await ask('No se envió la novedad', motivoEnvio(res.error), [{ id: 'ok', label: 'Entendido', kind: 'primary' }]); return; }
     if (pf.length && !res.cola) {
-      busy(true, 'Enviando ' + (pf.length === 1 ? 'la foto' : 'las fotos') + '…');
+      busy(true, 'Enviando ' + (CLIP ? (FOT.length ? 'fotos y clip' : 'el clip') : pf.length === 1 ? 'la foto' : 'las fotos') + '…');
       const r2 = await Promise.race([Promise.allSettled(pf), new Promise(r => setTimeout(() => r(null), 30000))]);
       busy(false);
-      if (r2 && r2.some(x => x.status === 'rejected')) { toast('La novedad llegó, pero ' + (pf.length === 1 ? 'la foto no se pudo enviar.' : 'alguna foto no se pudo enviar.')); return; }
+      if (r2 && r2.some(x => x.status === 'rejected')) { toast('La novedad llegó, pero ' + (CLIP ? 'el clip o alguna foto no se pudo enviar.' : pf.length === 1 ? 'la foto no se pudo enviar.' : 'alguna foto no se pudo enviar.')); return; }
     }
     toast(res.cola ? 'Sin señal: la novedad queda en ' + habEste().toLowerCase() + ' y se envía sola cuando haya señal.' : 'Novedad enviada a la compu.');
   };
@@ -3435,7 +3503,8 @@ function novedadDialogo() {
       h('div', { class: 'novlab' }, h('span', null, '¿Quién lo tiene que hacer?'), resp),
       h('label', { class: 'novlab' }, h('span', null, 'Novedad'), txt),
       h('div', { class: 'novlab' }, h('span', null, 'Criticidad'), crit),
-      h('div', { class: 'novlab' }, h('span', null, 'Fotos (opcional)'), fotosEl, fin), err,
+      h('div', { class: 'novlab' }, h('span', null, 'Fotos (opcional)'), fotosEl, fin),
+      h('div', { class: 'novlab' }, h('span', null, 'Video corto (opcional)'), clipEl, vin), err,
       h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: close }, 'Cancelar'),
         h('button', { class: 'btn primary', type: 'button', onclick: enviar }, 'Enviar'))));
   document.body.append(ovl); txt.focus();
@@ -4764,20 +4833,67 @@ function novBanner() {
 let NOV_FILTRO = lsGet('kti_nov_filtro', '') || '';
 // ---- fotos de las novedades (compu) ----
 const NOV_FOTOS = new Map();
+const GIFENC_URL = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
+// fotos y clip de una novedad (se leen una sola vez y quedan en memoria)
 async function novFotos(x) {
   const c = NOV_FOTOS.get(x.id);
-  if (c && c.length >= x.nFotos) return c;
-  const fotos = [];
-  try { const s = await FDB.collection(KTI_FOTOS).where('envio', '==', x.id).get(); s.forEach(d => { const f = d.data(); fotos[f.i] = { d: f.d, w: f.w, h: f.h }; }); } catch (e) { console.error(e); }
-  const l = fotos.filter(Boolean); NOV_FOTOS.set(x.id, l); return l;
+  if (c && c.fotos.length >= x.nFotos && (!x.clip || c.frames.length >= x.clip.n)) return c;
+  const fotos = [], partes = [];
+  try {
+    const s = await FDB.collection(KTI_FOTOS).where('envio', '==', x.id).get();
+    s.forEach(d => { const f = d.data(); if (f.clip) partes[f.j] = f.frames || []; else fotos[f.i] = { d: f.d, w: f.w, h: f.h }; });
+  } catch (e) { console.error(e); }
+  const r = { fotos: fotos.filter(Boolean), frames: partes.filter(Boolean).flat() };
+  if (x.clip && partes.filter(Boolean).length < (x.clip.partes || 1)) r.frames = [];
+  NOV_FOTOS.set(x.id, r); return r;
 }
 function novFotosEl(x) {
-  const el = h('div', { class: 'novfotos pc' }, h('span', { class: 'tmut' }, 'Cargando ' + (x.nFotos === 1 ? 'la foto' : 'las ' + x.nFotos + ' fotos') + '…'));
-  novFotos(x).then(l => {
-    if (!l.length) { el.replaceChildren(h('span', { class: 'tmut' }, 'La foto todavía no llegó (se envía después de la novedad).')); setTimeout(() => { const n = novFotosEl(x); if (el.isConnected) el.replaceWith(n); }, 15000); return; }
-    el.replaceChildren(...l.map((f, i) => h('button', { type: 'button', class: 'novth', title: 'Ver foto ' + (i + 1), onclick: () => novVerFoto(x, f, i) }, h('img', { src: f.d, alt: 'Foto ' + (i + 1) + ' de ' + x.area }))));
+  const que = [x.nFotos ? (x.nFotos === 1 ? 'la foto' : 'las ' + x.nFotos + ' fotos') : '', x.clip ? 'el clip' : ''].filter(Boolean).join(' y ');
+  const el = h('div', { class: 'novfotos pc' }, h('span', { class: 'tmut' }, 'Cargando ' + que + '…'));
+  novFotos(x).then(r => {
+    const items = r.fotos.map((f, i) => h('button', { type: 'button', class: 'novth', title: 'Ver foto ' + (i + 1), onclick: () => novVerFoto(x, f, i) }, h('img', { src: f.d, alt: 'Foto ' + (i + 1) + ' de ' + x.area })));
+    if (r.frames.length) {
+      const im = h('img', { alt: 'Clip de ' + x.area });
+      items.push(h('button', { type: 'button', class: 'novth clipth', title: 'Ver clip', onclick: () => novVerClip(x, r.frames) }, im, h('span', { class: 'clipbadge' }, '▶ ' + Math.round(r.frames.length / (x.clip.fps || CLIP_FPS)) + ' s')));
+      clipAnimar(im, r.frames, x.clip.fps);
+    }
+    const falta = (x.nFotos && r.fotos.length < x.nFotos) || (x.clip && !r.frames.length);
+    if (falta) items.push(h('span', { class: 'tmut' }, 'Falta llegar ' + (x.clip && !r.frames.length ? 'el clip' : 'alguna foto') + ' (se envía después de la novedad).'));
+    el.replaceChildren(...items);
+    if (falta) setTimeout(() => { if (el.isConnected) el.replaceWith(novFotosEl(x)); }, 15000);
   });
   return el;
+}
+function novVerClip(x, frames) {
+  const close = () => o.remove();
+  const im = h('img', { alt: 'Clip de ' + x.area });
+  const o = h('div', { class: 'ovl', onclick: e => { if (e.target === o) close(); } },
+    h('div', { class: 'dlg novfdlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Clip de la novedad' }, im,
+      h('div', { class: 'dact' }, h('button', { class: 'btn', type: 'button', onclick: () => novBajarGif(x, frames) }, 'Bajar como GIF'),
+        h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Cerrar'))));
+  document.body.append(o); clipAnimar(im, frames, x.clip && x.clip.fps);
+}
+// arma el GIF en la compu (el celu solo manda las imágenes)
+async function novBajarGif(x, frames) {
+  busy(true, 'Armando el GIF…');
+  try {
+    const { GIFEncoder, quantize, applyPalette } = await import(GIFENC_URL);
+    const im0 = new Image(); im0.src = frames[0]; await im0.decode();
+    const w = im0.naturalWidth, hh = im0.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = hh;
+    const g = c.getContext('2d', { willReadFrequently: true }), enc = GIFEncoder(), delay = Math.round(1000 / ((x.clip && x.clip.fps) || CLIP_FPS));
+    for (const f of frames) {
+      const im = new Image(); im.src = f; await im.decode(); g.drawImage(im, 0, 0, w, hh);
+      const px = g.getImageData(0, 0, w, hh).data, pal = quantize(px, 256);
+      enc.writeFrame(applyPalette(px, pal), w, hh, { palette: pal, delay });
+      await new Promise(r => setTimeout(r, 0));
+    }
+    enc.finish();
+    const url = URL.createObjectURL(new Blob([enc.bytes()], { type: 'image/gif' }));
+    const a = h('a', { href: url, download: novNombreFoto(x, 0).replace(/ foto 1\.jpg$/, ' clip.gif') }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    toast('GIF guardado en Descargas.');
+  } catch (e) { console.error(e); toast('No se pudo armar el GIF (' + ((e && e.message) || e) + ').'); }
+  busy(false);
 }
 const novNombreFoto = (x, i) => safe('Novedad ' + x.area + ' ' + stampOf(new Date(x.ts)).fecha.replace('T', ' ').replace(':', '') + ' foto ' + (i + 1)) + '.jpg';
 async function novCopiarFoto(f) {
@@ -4822,7 +4938,7 @@ function novPanel() {
         h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), critTag(x), x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
         h('p', { class: 'novtexto' }, x.texto),
-        x.nFotos ? novFotosEl(x) : null,
+        x.nFotos || x.clip ? novFotosEl(x) : null,
         h('div', { class: 'novpie' }, h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
     }) : h('p', { class: 'tmut' }, NOV_VER_ARCH ? 'No hay novedades archivadas' + (NOV_FILTRO ? ' para ' + NOV_FILTRO : '') + '.' : NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
 }
@@ -4870,7 +4986,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
