@@ -777,6 +777,17 @@ body.inicio .k-sec { margin-top: 26px; }
 
 /* diálogos largos (ej. novedad con fotos y clip): se pueden desplazar y no quedan cortados arriba */
 .dlg { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* altura límite de los tanques */
+.in.lim-ama { border-color: #F5D547; background: rgba(245,213,71,.10); }
+.in.lim-ama input { color: #F5D547; }
+.in.lim-rojo { border-color: var(--bad); background: rgba(255,107,94,.14); }
+.in.lim-rojo input { color: #FF8A80; }
+.limwrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.limmsg { font-size: 12.5px; font-weight: 600; color: var(--ink2); min-height: 0; }
+.limwrap:has(.lim-ama) .limmsg { color: #F5D547; }
+.limwrap:has(.lim-rojo) .limmsg { color: #FF8A80; }
+.limmsg:empty { display: none; }
 </style>
 </head>
 <body>
@@ -1053,9 +1064,12 @@ const TANQUES = [
   [6, 'Tanque 6 (Propano)'],
   [7, 'Tanque 7 (Gasolina)'],
 ];
+// altura límite de cada tanque (cm): pasado el límite hay que cambiar de tanque.
+// Al cargar: amarillo desde 15 cm antes del límite, rojo al llegar o pasarlo.
+const TANQ_LIM = { 1: 258, 2: 258, 3: 258, 4: 318, 5: 316, 6: 316, 7: 340 }, TANQ_AVISO = 15;
 const TANQ_GROUPS = TANQUES.map(([i, name]) => ({ t: name, pcols: 4, f: [
   tog('t' + i + '_carga', 'En carga'),
-  num('t' + i + '_niv', 'Nivel', 'cm'),
+  num('t' + i + '_niv', 'Nivel (límite ' + TANQ_LIM[i] + ' cm)', 'cm', { lim: TANQ_LIM[i] }),
   ...(i < 7 ? [num('t' + i + '_p', 'Presión', 'kg/cm²'), num('t' + i + '_t', 'Temperatura', '°C')] : []),
 ] }));
 
@@ -2416,7 +2430,15 @@ function focusNext(el) {
 function numCtl(o) {
   const box = h('div', { class: 'in' });
   const inp = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', autocorrect: 'off', enterkeyhint: 'next', value: o.value || '', placeholder: o.ph || '', 'aria-label': o.label });
-  const check = () => { const n = toNum(inp.value); box.classList.toggle('over', o.max != null && n != null && n > o.max); };
+  const check = () => {
+    const n = toNum(inp.value); box.classList.toggle('over', o.max != null && n != null && n > o.max);
+    // altura límite (tanques): amarillo cerca del límite, rojo al llegar o pasarlo
+    if (o.lim != null) {
+      const rojo = n != null && n >= o.lim, ama = n != null && !rojo && n >= o.lim - TANQ_AVISO;
+      box.classList.toggle('lim-rojo', rojo); box.classList.toggle('lim-ama', ama);
+      if (o.limEl) o.limEl.textContent = rojo ? 'Llegó al límite (' + o.lim + ' cm): cambiar de tanque.' : ama ? 'Cerca del límite: faltan ' + Math.round(o.lim - n) + ' cm.' : '';
+    }
+  };
   inp.addEventListener('input', () => { const c = cleanNum(inp.value); if (c !== inp.value) inp.value = c; o.onChange(c); check(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); focusNext(inp); } });
   box.append(inp);
@@ -2443,7 +2465,12 @@ function togEl(id, f) {
   paint();
   return b;
 }
-const numOf = (sh, f) => numCtl({ value: val(sh.id, f.k), unit: f.u, neg: f.neg, max: f.max, ph: lastOf(sh.id, f.k), label: f.l, onChange: v => setVal(sh.id, f.k, v) });
+const numOf = (sh, f) => {
+  if (f.lim == null) return numCtl({ value: val(sh.id, f.k), unit: f.u, neg: f.neg, max: f.max, ph: lastOf(sh.id, f.k), label: f.l, onChange: v => setVal(sh.id, f.k, v) });
+  const limEl = h('span', { class: 'limmsg', role: 'status' });
+  const box = numCtl({ value: val(sh.id, f.k), unit: f.u, neg: f.neg, max: f.max, lim: f.lim, limEl, ph: lastOf(sh.id, f.k), label: f.l, onChange: v => setVal(sh.id, f.k, v) });
+  return h('div', { class: 'limwrap' }, box, limEl);
+};
 // Carga de aceite por visor: el operador pone el % del visor (el depósito está en altura) y la app
 // calcula la altura a completar en cm y los litros con la fórmula de la planilla (Ø 560 × 850 mm).
 function visorEl(sh, f) {
@@ -3098,9 +3125,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-19c';
+const APP_VER = '2026-12-19d';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612190130;
+const APP_FECHA = 202612192230;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3788,7 +3815,10 @@ function hojaTanques(wb, nombre, lect, dia) {
       for (let j = 0; j < n; j++) {
         const x = lect[j], v = x && key ? x.v[key] : null;
         if (lb === 'E/Carga') xcell(ws, r + i, C0 + j, v ? 'X' : null, { font: { bold: true, color: { argb: 'FFE00000' } } });
-        else if (lb === 'alt') xcell(ws, r + i, C0 + j, v ? toNum(v) : null, { numFmt: '0" Cm."' });
+        else if (lb === 'alt') {
+          const nv = v ? toNum(v) : null, rojo = nv != null && nv >= max, ama = nv != null && !rojo && nv >= max - TANQ_AVISO;
+          xcell(ws, r + i, C0 + j, nv, { numFmt: '0" Cm."', fill: rojo ? 'FFFF9C9C' : ama ? 'FFFFEB84' : undefined, font: rojo || ama ? { bold: true, color: { argb: rojo ? 'FF9C0006' : 'FF7F6000' } } : undefined });
+        }
         else if (lb === 'Presión') xcell(ws, r + i, C0 + j, v ? toNum(v) : null, { numFmt: '0.0" Kgs/cm2"' });
         else if (lb === 'Temperatura') xcell(ws, r + i, C0 + j, v ? toNum(v) : null, { numFmt: '0" °C"' });
         else xcell(ws, r + i, C0 + j, null);
