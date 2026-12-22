@@ -788,6 +788,15 @@ body.inicio .k-sec { margin-top: 26px; }
 .limwrap:has(.lim-ama) .limmsg { color: #F5D547; }
 .limwrap:has(.lim-rojo) .limmsg { color: #FF8A80; }
 .limmsg:empty { display: none; }
+
+/* carga de aceite: cada equipo con encabezado grande y su número en la recorrida */
+.grp-eqp { border-left-width: 3px; border-left-color: var(--warn); padding-top: 14px; margin-top: 18px; }
+.eqhead { display: flex; align-items: center; gap: 14px; padding: 2px 0 12px; margin-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.eqnro { flex: none; display: flex; align-items: baseline; justify-content: center; min-width: 56px; height: 48px; padding: 0 8px; border-radius: 12px; background: rgba(245,180,81,.12); border: 1px solid rgba(245,180,81,.45); color: var(--warn); font: 700 24px/48px var(--mono); }
+.eqnro small { font-size: 13px; font-weight: 500; color: rgba(245,180,81,.75); }
+.eqnm { display: flex; flex-direction: column; min-width: 0; }
+.eqnm b { font: 700 28px/1.05 var(--head); letter-spacing: .3px; color: var(--ink); }
+.eqnm small { font-size: 13px; font-weight: 500; color: var(--ink2); text-transform: uppercase; letter-spacing: 1.2px; margin-top: 3px; }
 </style>
 </head>
 <body>
@@ -1084,14 +1093,14 @@ const ACEITE_GROUPS = [
 ];
 
 /* ---------- Carga de aceite (mismo formato que Niveles de aceite) ---------- */
+// orden de la recorrida de carga de aceite (como se toman los datos en campo)
+const ORDEN_CARGA = ['RC#9', 'RC#8', 'RC#7', 'MC#6', 'MC#5', 'MC#1', 'MC#2', 'MC#3', 'RC#4'];
 const CARGA_ACEITE_GROUPS = [
   { t: 'Cisterna general de aceite', pcols: 4, f: [cis('cist_i', 'cist_f', 'Cisterna')] },
-  ...['MC#1', 'MC#2', 'MC#3', 'MC#5', 'MC#6', 'RC#4', 'RC#7', 'RC#8'].map(n => {
-    const k = n.replace('#', '').toLowerCase();
-    return { t: n, pcols: 4, f: [vis(k + '_mot', 'Lado motor'), vis(k + '_comp', 'Lado compresor')] };
+  ...ORDEN_CARGA.map((n, i) => {
+    const k = n.replace('#', '').toLowerCase(), eq = { nro: i + 1, tot: ORDEN_CARGA.length, tipo: n.startsWith('RC') ? 'Recompresor' : 'Motocompresor' };
+    return n === 'RC#9' ? { t: n, eq, pcols: 4, f: [vis('rc9', 'Compensador')] } : { t: n, eq, pcols: 4, f: [vis(k + '_mot', 'Lado motor'), vis(k + '_comp', 'Lado compresor')] };
   }),
-  { t: 'RC#9', pcols: 4, f: [vis('rc9', 'Compensador')] },
-
 ];
 
 /* ---------- Prueba semanal de RCI ---------- */
@@ -2558,6 +2567,10 @@ function groupEl(sh, g) {
   const body = g.cols
     ? h('div', { class: 'cells', style: '--c:' + g.cols }, g.f.map(f => h('label', { class: 'cell' }, h('span', null, f.l), numOf(sh, f))))
     : h('div', { class: 'rows' }, g.f.map(f => rowEl(sh, f)));
+  // equipo de una recorrida (carga de aceite): encabezado grande con el orden, para ver bien qué equipo se está cargando
+  if (g.eq) return h('section', { class: 'grp grp-eqp' },
+    h('div', { class: 'eqhead' }, h('span', { class: 'eqnro', 'aria-label': 'Equipo ' + g.eq.nro + ' de ' + g.eq.tot }, g.eq.nro, h('small', null, '/' + g.eq.tot)),
+      h('span', { class: 'eqnm' }, h('b', null, g.t), h('small', null, g.eq.tipo))), body);
   return h('section', { class: 'grp' }, g.t ? h('h3', null, g.t) : null, body);
 }
 function formView(sh) {
@@ -3125,9 +3138,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-19e';
+const APP_VER = '2026-12-22a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612192245;
+const APP_FECHA = 202612221300;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
