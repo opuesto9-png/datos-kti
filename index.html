@@ -1091,7 +1091,9 @@ const TANQUES = [
 // altura límite de cada tanque (cm): pasado el límite hay que cambiar de tanque.
 // Al cargar: amarillo desde 15 cm antes del límite, rojo al llegar o pasarlo.
 const TANQ_LIM = { 1: 258, 2: 258, 3: 258, 4: 318, 5: 316, 6: 316, 7: 340 }, TANQ_AVISO = 15;
-const TANQ_GROUPS = TANQUES.map(([i, name]) => ({ t: name, pcols: 4, f: [
+// orden de carga en el celu (recorrida): TK1, TK2, TK3, TK5, TK6, TK4 y el TK7 al final
+const ORDEN_TANQ = [1, 2, 3, 5, 6, 4, 7];
+const TANQ_GROUPS = ORDEN_TANQ.map(n => TANQUES.find(t => t[0] === n)).map(([i, name]) => ({ t: name, pcols: 4, f: [
   tog('t' + i + '_carga', 'En carga'),
   num('t' + i + '_niv', 'Nivel (límite ' + TANQ_LIM[i] + ' cm)', 'cm', { lim: TANQ_LIM[i] }),
   ...(i < 7 ? [num('t' + i + '_p', 'Presión', 'kg/cm²'), num('t' + i + '_t', 'Temperatura', '°C')] : []),
@@ -3158,9 +3160,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-22d';
+const APP_VER = '2026-12-23a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612221345;
+const APP_FECHA = 202612231100;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
