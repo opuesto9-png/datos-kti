@@ -3168,9 +3168,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-23b';
+const APP_VER = '2026-12-23c';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612231130;
+const APP_FECHA = 202612231500;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3790,7 +3790,7 @@ function xcell(ws, r, c, value, o) {
   o = o || {};
   cell.font = Object.assign({ name: 'Arial', size: 10 }, o.font || {});
   cell.alignment = o.align || XC.center;
-  if (o.border !== false) cell.border = XB(o.border || 'thin');
+  if (o.border !== false) cell.border = o.border && typeof o.border === 'object' ? o.border : XB(o.border || 'thin');
   if (o.fill) cell.fill = XFILL(o.fill);
   if (o.numFmt) cell.numFmt = o.numFmt;
   return cell;
@@ -4325,6 +4325,78 @@ function hojaFrickDia(wb, nombre, dia, de) {
   xcell(ws, r, 2, 'Fecha: ' + dia.split('-').reverse().join('/') + (ops.length ? '   ·   Operador: ' + ops.join(', ') : ''), { border: false, align: { horizontal: 'left', vertical: 'middle' }, font: { size: 9, color: { argb: 'FF555555' } } });
 }
 /* Recorrida: una tabla por equipo, una fila por lectura del día */
+// RCI: igual a la planilla Fluxus "Registro de datos semanales - Prueba de red contra incendio PTG" (Rev 00)
+function hojaRCIdia(wb, nombre, dia, lect) {
+  const ws = wb.addWorksheet(nombre, { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.4, right: 0.4, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });
+  ws.getColumn(1).width = 2; ws.getColumn(2).width = 14;
+  for (let c = 3; c <= 12; c++) ws.getColumn(c).width = 13.5;
+  ws.getColumn(13).width = 12;
+  // lo último cargado ese día de cada equipo
+  const ult = id => lect.filter(x => x.sheetId === id).sort((a, b) => (a.fecha < b.fecha ? -1 : 1)).pop() || null;
+  const L = { a: ult('rciP401A'), p402: ult('rciP402'), b: ult('rciP401B'), c: ult('rciCumm') };
+  const V = (x, k) => x ? xval(x.v[k]) : null;
+  const hd = { font: { bold: true, size: 9 }, align: { horizontal: 'center', vertical: 'middle', wrapText: true }, border: 'medium' };
+  const val = { font: { size: 11, bold: true }, align: { horizontal: 'center', vertical: 'middle' }, numFmt: '#,##0.##', border: 'medium' };
+  const ok = (r, c1, c2, x, k) => { const t = x ? (x.v[k] || null) : null; xmerge(ws, r, c1, r, c2, t, Object.assign({}, val, { font: { size: 11, bold: true, color: { argb: t === 'OK' ? 'FF1E7B34' : t === 'Bajo' ? 'FFC0392B' : 'FF000000' } } })); };
+  const titulo = (r, c1, c2, t, x) => {
+    xmerge(ws, r, c1, r, c2, t, { font: { bold: true, size: 12, underline: true }, border: false, align: { horizontal: 'left', vertical: 'bottom' } });
+    if (x) xmerge(ws, r, c2 + 1, r, c2 + 2, 'Hora ' + x.fecha.slice(11, 16) + (x.operador ? ' · ' + x.operador : ''), { font: { size: 8, italic: true, color: { argb: 'FF555555' } }, border: false, align: { horizontal: 'left', vertical: 'bottom' } });
+  };
+  const obs = (r, c1, c2, x, lbl) => {
+    xmerge(ws, r, c1, r, c2, lbl || 'Observaciones:', { font: { size: 10 }, border: false, align: { horizontal: 'left', vertical: 'bottom' } });
+    ws.getRow(r + 1).height = 30;
+    xmerge(ws, r + 1, c1, r + 1, c2, x ? (x.v.obs || '') : '', { font: { size: 10 }, border: 'medium', align: { horizontal: 'left', vertical: 'top', wrapText: true } });
+  };
+  // encabezado
+  ws.getRow(1).height = 20; ws.getRow(2).height = 26; ws.getRow(3).height = 20;
+  ws.addImage(logoId(wb), { tl: { col: 1.1, row: 0.2 }, ext: { width: 150, height: 44 }, editAs: 'oneCell' });
+  xcell(ws, 1, 13, 'Rev 00', { font: { size: 8 }, border: false, align: { horizontal: 'right', vertical: 'top' } });
+  xmerge(ws, 2, 4, 2, 11, 'REGISTRO DE DATOS SEMANALES - PRUEBA DE RED CONTRA INCENDIO PTG', { font: { bold: true, size: 14 }, border: false, align: { horizontal: 'center', vertical: 'middle' } });
+  xcell(ws, 2, 12, 'Fecha', { font: { size: 10 }, border: false, align: { horizontal: 'right', vertical: 'middle' } });
+  xcell(ws, 2, 13, fDate(dia), { numFmt: 'dd/mm/yyyy', font: { bold: true, size: 10 }, border: 'medium' });
+  // P-402 y P-401A
+  titulo(5, 2, 5, 'P 402 - ELECTROBOMBA 120 m³', L.p402); titulo(5, 8, 11, 'P 401 A - ELECTROBOMBA 500 m³', null);
+  if (L.a) xmerge(ws, 4, 8, 4, 11, 'Hora ' + L.a.fecha.slice(11, 16) + (L.a.operador ? ' · ' + L.a.operador : ''), { font: { size: 8, italic: true, color: { argb: 'FF555555' } }, border: false, align: { horizontal: 'right', vertical: 'bottom' } });
+  ws.getRow(6).height = 30; ws.getRow(7).height = 24;
+  [[2, L.p402], [8, L.a]].forEach(([c, x]) => {
+    xcell(ws, 6, c, 'PARÁMETRO', hd); xmerge(ws, 6, c + 1, 6, c + 2, 'P succión (Kg/Cm²)', hd); xmerge(ws, 6, c + 3, 6, c + 4, 'P descarga (Kg/Cm²)', hd);
+    xcell(ws, 7, c, 'VALOR', hd); xmerge(ws, 7, c + 1, 7, c + 2, V(x, 'psuc'), val); xmerge(ws, 7, c + 3, 7, c + 4, V(x, 'pdes'), val);
+  });
+  obs(8, 2, 6, L.p402, 'Observaciones P 402:'); obs(8, 8, 12, L.a, 'Observaciones P 401 A:');
+  // P-401B Volvo
+  titulo(11, 2, 7, 'P 401 B - MOTOBOMBA VOLVO', L.b);
+  ws.getRow(12).height = 30; ws.getRow(13).height = 24;
+  xcell(ws, 12, 2, 'PARÁMETRO', hd);
+  [['P succión (Kg/Cm²)', 'psuc'], ['P descarga (Kg/Cm²)', 'pdes'], ['P aceite (Psi)', 'pace'], ['T refrigerante (°C)', 'tref'], ['RPM (x10 min⁻¹)', 'rpm']].forEach(([t, k], i) => { xmerge(ws, 12, 3 + i * 2, 12, 4 + i * 2, t, hd); xmerge(ws, 13, 3 + i * 2, 13, 4 + i * 2, V(L.b, k), val); });
+  xcell(ws, 13, 2, 'VALOR', hd);
+  ws.getRow(15).height = 20; ws.getRow(16).height = 30; ws.getRow(17).height = 24;
+  xmerge(ws, 15, 2, 16, 2, 'PARÁMETRO', hd); xmerge(ws, 15, 3, 16, 3, 'T ambiente (°C)', hd);
+  xmerge(ws, 15, 4, 15, 5, 'Cargador de batería 1', hd); xmerge(ws, 15, 6, 15, 7, 'Cargador de batería 2', hd);
+  xcell(ws, 16, 4, 'Corriente (Amp.)', hd); xcell(ws, 16, 5, 'Voltaje (Volt)', hd); xcell(ws, 16, 6, 'Corriente (Amp.)', hd); xcell(ws, 16, 7, 'Voltaje (Volt)', hd);
+  xmerge(ws, 15, 8, 16, 9, 'Nivel de Gasoil (Lts)', hd); xmerge(ws, 15, 10, 16, 11, 'Nivel de refrigerante Ok?', hd); xmerge(ws, 15, 12, 16, 13, 'Nivel de aceite Ok?', hd);
+  xcell(ws, 17, 2, 'VALOR', hd);
+  [['tamb', 3], ['cb1_a', 4], ['cb1_v', 5], ['cb2_a', 6], ['cb2_v', 7]].forEach(([k, c]) => xcell(ws, 17, c, V(L.b, k), val));
+  xmerge(ws, 17, 8, 17, 9, V(L.b, 'gasoil'), val); ok(17, 10, 11, L.b, 'nref'); ok(17, 12, 13, L.b, 'nace');
+  obs(18, 2, 13, L.b);
+  // Cummins
+  titulo(21, 2, 7, 'MOTOBOMBA CUMMINS', L.c);
+  ws.getRow(22).height = 40; ws.getRow(23).height = 24;
+  xcell(ws, 22, 2, 'PARÁMETRO', hd); xcell(ws, 23, 2, 'VALOR', hd);
+  [['P descarga (Kg/Cm²)', 'pdes'], ['P aceite (Kg/cm²)', 'pace'], ['T refrigerante (°C)', 'tref'], ['Horómetro (hr)', 'horo'], ['Corriente en Cargador de Batería (Amp.)', 'cb_a'], ['Nivel Gasoil (Litros)', 'gasoil'], ['RPM (x10 min⁻¹)', 'rpm']].forEach(([t, k], i) => { xcell(ws, 22, 3 + i, t, hd); xcell(ws, 23, 3 + i, V(L.c, k), val); });
+  xmerge(ws, 22, 10, 22, 11, 'Nivel de refrigerante Ok?', hd); xmerge(ws, 22, 12, 22, 13, 'Nivel de aceite Ok?', hd);
+  ok(23, 10, 11, L.c, 'nref'); ok(23, 12, 13, L.c, 'nace');
+  obs(24, 2, 13, L.c, 'Observaciones');
+  // realizó / firma
+  const ops = [...new Set([L.p402, L.a, L.b, L.c].filter(Boolean).map(x => x.operador).filter(Boolean))].join(' / ');
+  ws.getRow(28).height = 22; ws.getRow(29).height = 22;
+  xcell(ws, 28, 2, 'Realizó', { font: { bold: true, size: 10 }, border: false, align: { horizontal: 'left', vertical: 'bottom' } });
+  xmerge(ws, 28, 3, 28, 6, ops || null, { font: { size: 10 }, border: { bottom: { style: 'dotted' } }, align: { horizontal: 'left', vertical: 'bottom' } });
+  xcell(ws, 29, 2, 'Firma/Fecha', { font: { bold: true, size: 10 }, border: false, align: { horizontal: 'left', vertical: 'bottom' } });
+  xmerge(ws, 29, 3, 29, 6, ops ? fDate(dia) : null, { numFmt: 'dd/mm/yyyy', font: { size: 10 }, border: { bottom: { style: 'dotted' } }, align: { horizontal: 'left', vertical: 'bottom' } });
+  // marco exterior como la planilla
+  for (let r = 1; r <= 30; r++) { const a = ws.getCell(r, 1), z = ws.getCell(r, 14); a.border = Object.assign({}, a.border, { left: { style: 'medium' } }); z.border = Object.assign({}, z.border, { left: { style: 'medium' } }); }
+  for (let c = 1; c <= 13; c++) { const a = ws.getCell(1, c), z = ws.getCell(30, c); a.border = Object.assign({}, a.border, { top: { style: 'medium' } }); z.border = Object.assign({}, z.border, { bottom: { style: 'medium' } }); }
+}
 function hojaRecorridaDia(wb, nombre, dia, lect) {
   hojaBloquesDia(wb, nombre, dia, lect, 'RECORRIDA', [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
@@ -4452,12 +4524,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'torres') hojaBloquesDia(wb, nom, dia, delDia, 'TORRES DE FABRA · KTI', [['torres', 'Torres de Fabra', [['Vieja · nivel', 'tv_niv', 'o'], ['Vieja · servicio', 'tv_serv', 'b'], ['Nueva · nivel', 'tn_niv', 'o'], ['Nueva · servicio', 'tn_serv', 'b']], '@']]);
       else if (sec.id === 'pc1') hojaBloquesDia(wb, nom, dia, delDia, 'DESCARGA PC1 · KTI', [['pc1', 'Separador', [['Nivel del separador', 'pc1_liq', 'c'], ['Se purgó', 'pc1_purga', 's']], '@']]);
       else if (sec.id === 'coal') hojaBloquesDia(wb, nom, dia, delDia, 'FILTROS COALESCENTES · KTI', [['coal', 'Filtros coalescentes D95.0101A / B', [['D95.0101A · líquido', 'ca_liq', 'c'], ['D95.0101A · se drenó', 'ca_dren', 's'], ['D95.0101B · líquido', 'cb_liq', 'c'], ['D95.0101B · se drenó', 'cb_dren', 's']], '@']]);
-      else if (sec.id === 'rci') hojaBloquesDia(wb, nom, dia, delDia, 'RCI · PRUEBA SEMANAL RED CONTRA INCENDIO PTG', [
-        ['rciP401A', 'P-401A · Electrobomba 500 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
-        ['rciP402', 'P-402 · Electrobomba 120 m³', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['Observaciones', 'obs', 't']], '#,##0.##'],
-        ['rciP401B', 'P-401B · Motobomba Volvo', [['P succión (kg/cm²)', 'psuc'], ['P descarga (kg/cm²)', 'pdes'], ['P aceite (psi)', 'pace'], ['T refrigerante (°C)', 'tref'], ['RPM (x10 min⁻¹)', 'rpm'], ['T ambiente (°C)', 'tamb'], ['Cargador bat. 1 (A)', 'cb1_a'], ['Cargador bat. 1 (V)', 'cb1_v'], ['Cargador bat. 2 (A)', 'cb2_a'], ['Cargador bat. 2 (V)', 'cb2_v'], ['Nivel gasoil (L)', 'gasoil'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
-        ['rciCumm', 'Motobomba Cummins', [['P descarga (kg/cm²)', 'pdes'], ['P aceite (kg/cm²)', 'pace'], ['T refrigerante (°C)', 'tref'], ['Horómetro (h)', 'horo'], ['Corriente cargador bat. (A)', 'cb_a'], ['Nivel gasoil (L)', 'gasoil'], ['RPM (x10 min⁻¹)', 'rpm'], ['Nivel refrigerante', 'nref', 'k'], ['Nivel aceite', 'nace', 'k'], ['Observaciones', 'obs', 't']], '#,##0.##'],
-      ]);
+      else if (sec.id === 'rci') hojaRCIdia(wb, nom, dia, delDia);
       else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1', 'b', 'Reserva'], ['Wilden N°2', 'fk_w2', 'b', 'Reserva']], '0.#"%"']]);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
