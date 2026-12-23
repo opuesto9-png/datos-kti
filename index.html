@@ -812,6 +812,14 @@ body.inicio .part svg { display: block; width: 100%; height: 100%; }
 .pfoto { display: none; }
 body.inicio .pfoto { display: block; position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: center 40%; pointer-events: none; }
 body.inicio .pfoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,24,30,.92) 0%, rgba(15,24,30,.72) 45%, rgba(15,24,30,.42) 100%), linear-gradient(180deg, rgba(15,24,30,.55) 0%, rgba(15,24,30,0) 35%), linear-gradient(0deg, rgba(15,24,30,.9) 0%, rgba(15,24,30,0) 45%); }
+
+/* compu: marcadores de equipos guardados en el turno */
+.xlmarcas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+.xlmk { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 600 11px var(--mono); color: var(--ink3); border: 1px solid #263740; background: rgba(255,255,255,.02); }
+.xlmk.ok { color: var(--ok); border-color: rgba(61,219,180,.45); background: rgba(61,219,180,.1); }
+.xlmkt { font-size: 11.5px; color: var(--ink3); margin-left: 4px; }
+.xlmkt.ok { color: var(--ok); font-weight: 600; }
+.xlfila.completo .xlnm > i { box-shadow: 0 0 10px var(--ok); }
 </style>
 </head>
 <body>
@@ -3160,9 +3168,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-23a';
+const APP_VER = '2026-12-23b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612231100;
+const APP_FECHA = 202612231130;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4694,6 +4702,14 @@ function excelPanel() {
       h('label', { class: 'xlmesw' }, h('span', null, 'Mes'), sel)),
     grupos, avisosEl());
 }
+// nombre corto de cada equipo, para los marcadores de la compu
+const EQ_CORTO = { rc4: 'RC#4', rc7: 'RC#7', rc8: 'RC#8', rc9: 'RC#9', mc1: 'MC#1', mc2: 'MC#2', mc3: 'MC#3', mc5: 'MC#5', mc6: 'MC#6', frickA: 'K-401A', frickB: 'K-401B',
+  croma: 'Cromat.', aire: 'K-501', taus: 'TK austr.', v300: 'V-300', fosas: 'Fosas', rciP401A: 'P-401A', rciP402: 'P-402', rciP401B: 'P-401B', rciCumm: 'Cummins' };
+// equipos de una sección con datos guardados en el turno actual (o en su ventana, si es de día programado)
+function xlEnTurno(sc) {
+  const x = SECC_BY[sc.id], desde = (x && x.dias && ventanaSecc(x)) || turnoDesde();
+  return sc.ids.map(id => ({ id, ok: XL_ENV.some(e => e.sheetId === id && e.fecha >= desde) }));
+}
 // una fila de la tabla de Excel: actividad de las últimas 24 h, nuevas sin bajar, última lectura y botón
 function xlFila(sc) {
   const n = xlNuevos(sc), info = XL_INFO[sc.id] || ['doc', ''];
@@ -4706,8 +4722,16 @@ function xlFila(sc) {
   let ulTxt = 'sin lecturas';
   if (ult.ts) { const dd = new Date(ult.ts), hoy = new Date(); ulTxt = (dd.toDateString() === hoy.toDateString() ? '' : pad2(dd.getDate()) + '/' + pad2(dd.getMonth() + 1) + ' ') + pad2(dd.getHours()) + ':' + pad2(dd.getMinutes()) + (ult.operador ? ' · ' + ult.operador : ''); }
   const go = h('span', { class: 'xlbtn' + (n ? ' hay' : '') }); go.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Excel';
-  return h('button', { class: 'xlfila' + (n ? ' hay' : ''), type: 'button', 'data-sec': sc.id, 'data-n': String(n), onclick: () => bajarExcel(sc), title: 'Bajar el Excel de ' + sc.label },
-    h('span', { class: 'xlnm' }, h('i'), h('span', null, h('b', null, sc.label), h('small', null, info[1]))),
+  // marcadores por equipo: cuáles ya tienen datos guardados en el turno (así se sabe cuándo conviene bajar el Excel)
+  let marcas = null, completo = false;
+  if (sc.ids.length > 1) {
+    const et = xlEnTurno(sc), nOk = et.filter(e => e.ok).length; completo = nOk === et.length;
+    marcas = h('span', { class: 'xlmarcas', 'aria-label': nOk + ' de ' + et.length + ' equipos con datos en el turno' },
+      et.map(e => h('span', { class: 'xlmk' + (e.ok ? ' ok' : '') }, (e.ok ? '✓ ' : '') + (EQ_CORTO[e.id] || BY[e.id].title))),
+      h('span', { class: 'xlmkt' + (completo ? ' ok' : '') }, completo ? 'Completo en el turno' : nOk + ' de ' + et.length + ' en el turno'));
+  }
+  return h('button', { class: 'xlfila' + (n ? ' hay' : '') + (completo ? ' completo' : ''), type: 'button', 'data-sec': sc.id, 'data-n': String(n), onclick: () => bajarExcel(sc), title: 'Bajar el Excel de ' + sc.label },
+    h('span', { class: 'xlnm' }, h('i'), h('span', null, h('b', null, sc.label), marcas || h('small', null, info[1]))),
     spk, h('span', { class: 'xlnv' }, n ? h('span', { class: 'xlnew' }, '+' + (n > 99 ? '99' : n)) : '—'),
     h('span', { class: 'xlul' }, ulTxt), go);
 }
@@ -5050,7 +5074,7 @@ function xlIniciar() {
   xlUnsub = FDB.collection(KTI_COL).orderBy('clientTs', 'desc').limit(400).onSnapshot(snap => {
     XL_ENV = [];
     NOVS = [];
-    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, operador: r.operador || '' });
+    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, fecha: r.fechaPdf || '', operador: r.operador || '' });
       else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
