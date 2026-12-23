@@ -3168,9 +3168,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-23c';
+const APP_VER = '2026-12-23d';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612231500;
+const APP_FECHA = 202612231600;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -5168,11 +5168,14 @@ const turnoDesde = () => stampOf(turnoIni()).fecha;
 // secciones que se cargan un día puntual (carga de aceite los martes, prueba de RCI jueves o viernes):
 // solo cuentan en "faltan" ese día, y si ya se hizo el jueves no vuelve a figurar pendiente el viernes
 const DIAS_NOM = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+// días sueltos que se agregan a mano (ej. prueba de RCI adelantada por las fiestas)
+const DIAS_EXTRA = { rci: ['2026-12-23'] };
+const esDiaDe = (x, d) => x.dias.includes(d.getDay()) || (DIAS_EXTRA[x.id] || []).includes(stampOf(d).fecha.slice(0, 10));
 function ventanaSecc(x) {
   if (!x || !x.dias) return turnoDesde();
-  const ini = turnoIni(); if (!x.dias.includes(ini.getDay())) return null;
+  const ini = turnoIni(); if (!esDiaDe(x, ini)) return null;
   const d = new Date(ini); d.setHours(7, 0, 0, 0);
-  for (let i = 0; i < 6; i++) { const p = new Date(d); p.setDate(p.getDate() - 1); if (!x.dias.includes(p.getDay())) break; d.setTime(p.getTime()); }
+  for (let i = 0; i < 6; i++) { const p = new Date(d); p.setDate(p.getDate() - 1); if (!esDiaDe(x, p)) break; d.setTime(p.getTime()); }
   return stampOf(d).fecha;
 }
 const programadaHoy = x => !x.dias || !!ventanaSecc(x);
