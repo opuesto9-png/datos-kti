@@ -1248,6 +1248,9 @@ const COAL_GROUPS = [['ca', 'D95.0101A'], ['cb', 'D95.0101B']].map(([k, t]) => (
 // KTI: descarga PC1: nivel del separador (como los coalescentes) y si se purgó
 const PC1_GROUPS = [{ t: 'Separador', f: [opt('pc1_liq', 'Nivel del separador', NIV_COAL), tog('pc1_purga', 'Se purgó')] }];
 addSheet({ id: 'pc1', carpeta: 'DESCARGA PC1', grp: 'Descarga PC1', title: 'Descarga PC1', fluid: 'gas', groups: PC1_GROUPS });
+// KTI: refrigerante, litros en cada cisterna
+const REFRIG_GROUPS = [{ t: 'Cisternas de refrigerante', f: [num('refr_c1', 'Cisterna 1', 'L'), num('refr_c2', 'Cisterna 2', 'L')] }];
+addSheet({ id: 'refrig', carpeta: 'REFRIGERANTE', grp: 'Refrigerante', title: 'Refrigerante', fluid: 'water', groups: REFRIG_GROUPS });
 addSheet({ id: 'coal', carpeta: 'FILTROS', grp: 'Filtros coalescentes', title: 'Filtros coalescentes D95.0101A / B', fluid: 'gas', groups: COAL_GROUPS });
 addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
 // DEW POINT: fosas (nivel en %) con sus bombas Wilden, y el bombón
@@ -1307,13 +1310,14 @@ const SECCIONES = [
   { id: 'torres', corto: 'Torres', nm: 'Torres de Fabra', ids: ['torres'], ic: 'tank' },
   { id: 'coal', corto: 'Filtros', nm: 'Filtros coalescentes', ids: ['coal'], ic: 'drop' },
   { id: 'pc1', corto: 'PC1', nm: 'Descarga PC1', ids: ['pc1'], ic: 'gauge' },
+  { id: 'refrig', corto: 'Refrig.', nm: 'Refrigerante', ids: ['refrig'], ic: 'drop' },
   { id: 'aceite', corto: 'Aceite', dias: [2], nm: 'Carga de aceite', ids: ['cargas'], ic: 'drop' },
   { id: 'ablan', corto: 'Ablan.', nm: 'Ablandador', ids: ['ablandador'], ic: 'drop' },
 ].map(x => Object.assign(x, { ids: x.ids.filter(i => BY[i]) })).filter(x => x.ids.length);
 const SECC_BY = Object.fromEntries(SECCIONES.map(x => [x.id, x]));
 // en el celular, primero se elige la planta
 const PLANTAS = [
-  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'torres', 'coal', 'pc1', 'aceite', 'ablan'], ic: 'gauge' },
+  { id: 'kti', nm: 'KTI', secc: ['rec', 'turbo', 'mc', 'airekti', 'fosakti', 'torres', 'coal', 'pc1', 'refrig', 'aceite', 'ablan'], ic: 'gauge' },
   { id: 'dew', nm: 'DEW POINT', secc: ['tanques', 'recorrida', 'frick', 'rci'], ic: 'tank' },
 ].map(p => Object.assign(p, { secc: p.secc.filter(id => SECC_BY[id]) }));
 const PLANTA_BY = Object.fromEntries(PLANTAS.map(p => [p.id, p]));
@@ -3184,9 +3188,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-24b';
+const APP_VER = '2026-12-24d';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612240930;
+const APP_FECHA = 202612241015;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3495,7 +3499,8 @@ const NOV_SEPARAR = { aire: ['Compresor de aire K-501A', 'Compresor de aire K-50
   fosakti: ['Fosa KTI', 'Bomba Wilden N°1 · fosa KTI', 'Bomba Wilden N°2 · fosa KTI'],
   torres: ['Torre de Fabra vieja', 'Torre de Fabra nueva'],
   coal: ['Filtro coalescente D95.0101A', 'Filtro coalescente D95.0101B'],
-  pc1: ['Descarga PC1 · separador'] };
+  pc1: ['Descarga PC1 · separador'],
+  refrig: ['Refrigerante · cisterna 1', 'Refrigerante · cisterna 2'] };
 const novOpciones = id => NOV_SEPARAR[id] || [BY[id].title];
 // criticidad del aviso: medio (ámbar), alto (amarillo), urgente (rojo)
 const NOV_CRIT = [{ v: 'medio', l: 'Medio' }, { v: 'alto', l: 'Alto' }, { v: 'urgente', l: 'Urgente' }];
@@ -4417,7 +4422,7 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
   hojaBloquesDia(wb, nombre, dia, lect, 'RECORRIDA', [
     ['croma', 'Cromatógrafo Dew Point', [['Helio 1 (psi)', 'helio1'], ['Helio 2 (psi)', 'helio2'], ['Nitrógeno (psi)', 'nitro']], '#,##0.##'],
     ['aire', 'Compresores de aire K-501A / K-501B', [['K-501A · estado', 'k501a_est', 'e'], ['K-501A (h)', 'k501a_h'], ['K-501B · estado', 'k501b_est', 'e'], ['K-501B (h)', 'k501b_h']], '#,##0'],
-    ['taus', 'TK australiano · nivel, ingreso de agua y recirculación', [['Lado sur (%)', 'taus_sur'], ['Válvula ingreso sur', 'taus_vsur', 'v'], ['Ingresa agua sur', 'taus_asur', 'o'], ['Recirculación sur (apertura)', 'taus_rsur', 'o'], ['Lado norte (%)', 'taus_norte'], ['Válvula ingreso norte', 'taus_vnorte', 'v'], ['Ingresa agua norte', 'taus_anorte', 'o'], ['Recirculación norte (apertura)', 'taus_rnorte', 'o']], '0.#"%"'],
+    ['taus', 'TK australiano · nivel, ingreso de agua y recirculación', [['Lado sur (%)', 'taus_sur', 'n2'], ['Válvula ingreso sur', 'taus_vsur', 'v'], ['Ingresa agua sur', 'taus_asur', 'o'], ['Recirculación sur (apertura)', 'taus_rsur', 'o'], ['Lado norte (%)', 'taus_norte', 'n2'], ['Válvula ingreso norte', 'taus_vnorte', 'v'], ['Ingresa agua norte', 'taus_anorte', 'o'], ['Recirculación norte (apertura)', 'taus_rnorte', 'o']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
     ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b', 'Disponible'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b', 'Disponible'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
   ]);
@@ -4448,6 +4453,8 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
       cols.forEach(([, k, tipo, apagado], j) => {
         if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 't') { const t = x ? (v[k] || '') : null; if (t && t.length > 20) ws.getRow(rr).height = Math.max(ws.getRow(rr).height || 20, Math.min(110, 13 * Math.ceil(t.length / 18))); xs(ws, rr, 3 + j, t, { font: { size: 9 }, align: { horizontal: 'left', vertical: 'middle', wrapText: true } }); }
+        else if (tipo === 'n2') xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: '0.##"%"' });
+        else if (tipo === 'p') { const raw = x ? v[k] : null, nv = raw == null || raw === '' ? null : toNum(String(raw).replace('%', '').trim()); xs(ws, rr, 3 + j, nv, { numFmt: '0.#"%"' }); }
         else if (tipo === 'o') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'c') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Lleno' ? 'FFC0392B' : t === 'Medio' ? 'FFB7791F' : t === 'Vacío' ? 'FF1E7B34' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 's') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'Sí' : 'No') : null, { font: { bold: true, size: 10, color: { argb: x && on ? 'FF1E5C8C' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
@@ -4513,6 +4520,7 @@ const XL_SECC = [
   { id: 'torres', label: 'Torres de Fabra', ids: ['torres'] },
   { id: 'coal', label: 'Filtros coalescentes', ids: ['coal'] },
   { id: 'pc1', label: 'Descarga PC1', ids: ['pc1'] },
+  { id: 'refrig', label: 'Refrigerante', ids: ['refrig'] },
   { id: 'recorrida', label: 'Recorrida', ids: ['croma', 'aire', 'taus', 'v300', 'fosas'] },
 ];
 async function bajarExcel(sec) {
@@ -4538,6 +4546,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'recorrida') hojaRecorridaDia(wb, nom, dia, delDia);
       else if (sec.id === 'airekti') hojaBloquesDia(wb, nom, dia, delDia, 'COMPRESORES DE AIRE · KTI', [['airekti', 'Atlas Copco · K-001', [['Atlas Copco · estado', 'ac1_est', 'e', 'ac1_serv'], ['Atlas Copco · presión (kg/cm²)', 'ac1_p'], ['K-001 · estado', 'k001_est', 'e', 'k001_serv'], ['K-001 · presión (kg/cm²)', 'k001_p'], ['K-001 · arranque', 'k001_arr', 'o']], '#,##0.##']]);
       else if (sec.id === 'torres') hojaBloquesDia(wb, nom, dia, delDia, 'TORRES DE FABRA · KTI', [['torres', 'Torres de Fabra', [['Vieja · nivel', 'tv_niv', 'o'], ['Vieja · servicio', 'tv_serv', 'b'], ['Nueva · nivel', 'tn_niv', 'o'], ['Nueva · servicio', 'tn_serv', 'b']], '@']]);
+      else if (sec.id === 'refrig') hojaBloquesDia(wb, nom, dia, delDia, 'REFRIGERANTE · KTI', [['refrig', 'Cisternas de refrigerante', [['Cisterna 1 (L)', 'refr_c1'], ['Cisterna 2 (L)', 'refr_c2']], '#,##0" L"']]);
       else if (sec.id === 'pc1') hojaBloquesDia(wb, nom, dia, delDia, 'DESCARGA PC1 · KTI', [['pc1', 'Separador', [['Nivel del separador', 'pc1_liq', 'c'], ['Se purgó', 'pc1_purga', 's']], '@']]);
       else if (sec.id === 'coal') hojaBloquesDia(wb, nom, dia, delDia, 'FILTROS COALESCENTES · KTI', [['coal', 'Filtros coalescentes D95.0101A / B', [['D95.0101A · líquido', 'ca_liq', 'c'], ['D95.0101A · se drenó', 'ca_dren', 's'], ['D95.0101B · líquido', 'cb_liq', 'c'], ['D95.0101B · se drenó', 'cb_dren', 's']], '@']]);
       else if (sec.id === 'rci') hojaRCIdia(wb, nom, dia, delDia);
@@ -4556,7 +4565,7 @@ async function bajarExcel(sec) {
     toast('Se bajó el Excel de ' + sec.label + ': una hoja por día, ' + (nMes ? nMes + (nMes === 1 ? ' lectura cargada.' : ' lecturas cargadas.') : 'todavía sin lecturas.'));
   } catch (e) { console.error(e); busy(false); toast('No se pudo armar el Excel: ' + (e.message || e)); }
 }
-const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], torres: ['tank', 'Vieja · nueva: nivel y servicio'], coal: ['drop', 'D95.0101A · D95.0101B'], pc1: ['gauge', 'Nivel del separador · purga'], rci: ['drop', 'Prueba semanal red contra incendio PTG'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
+const XL_INFO = { rec: ['gauge', 'RC#4 · RC#7 · RC#8 · RC#9'], turbo: ['bolt', 'Datos de seguimiento turboexpansor'], tanques: ['tank', 'Tanques LPG 1 al 7'], aceite: ['drop', 'Pamco · RC · Cisterna general'], mc: ['engine', 'MC#1 · MC#2 · MC#3 · MC#5 · MC#6'], ablan: ['drop', 'Columnas · cisternas · dureza'], frick: ['bolt', 'Check List K-401A · K-401B'], airekti: ['fan', 'Atlas Copco · K-001'], fosakti: ['drop', 'Nivel · bombas Wilden N°1 / N°2'], torres: ['tank', 'Vieja · nueva: nivel y servicio'], coal: ['drop', 'D95.0101A · D95.0101B'], pc1: ['gauge', 'Nivel del separador · purga'], refrig: ['drop', 'Cisterna 1 · cisterna 2 (litros)'], rci: ['drop', 'Prueba semanal red contra incendio PTG'], recorrida: ['clock', 'Cromatógrafo · K-501 · TK australiano · V-300 · fosas'] };
 function xlUltima(sc) {
   const ts = XL_ENV.filter(x => sc.ids.includes(x.sheetId)).reduce((m, x) => Math.max(m, x.ts), 0);
   if (!ts) return 'Sin lecturas todavía';
