@@ -622,8 +622,9 @@ body.pcx main { padding: 18px 20px 40px; }
 .pctab { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--ink2); font: 500 14px var(--body); text-align: left; }
 .pctab::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 .pctab:nth-child(1) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E"); }
-.pctab:nth-child(2) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E"); }
-.pctab:nth-child(3) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0'/%3E%3C/svg%3E"); }
+.pctab:nth-child(3) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E"); }
+.pctab:nth-child(4) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0'/%3E%3C/svg%3E"); }
+.pctab:nth-child(2) { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h4l3-8 6 16 3-8h4'/%3E%3C/svg%3E"); }
 .pctab:hover { color: var(--ink); background: rgba(255,255,255,.025); }
 .pctab.on { background: #131F26; border-color: #263740; color: var(--ink); font-weight: 600; }
 .pctab.on::before { background: var(--ok); }
@@ -676,6 +677,42 @@ body.pcx main { padding: 18px 20px 40px; }
 .xlavisos { border-radius: 12px; border-color: var(--rule); font-size: 13.5px; }
 .pclado { position: sticky; top: 112px; display: flex; flex-direction: column; gap: 22px; padding-left: 18px; border-left: 1px solid var(--rule); }
 .pclado > div > .k-lbl { display: block; margin-bottom: 4px; }
+.vivopanel .thead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.vivopanel .thead h2 { margin: 0; font: 600 20px var(--head); }
+.vivopanel .thead p { margin: 4px 0 0; color: var(--ink2); font-size: 13.5px; }
+.vivopanel .tacc { display: flex; flex-wrap: wrap; gap: 8px; }
+.vivopanel .tper { display: inline-flex; width: auto; }
+.vivopanel .tper button { height: 34px; padding: 0 13px; font-size: 13px; }
+.vv-sub { display: flex; align-items: center; gap: 8px; }
+.vv-lista { display: flex; flex-direction: column; }
+.vv-ev { display: grid; grid-template-columns: 46px 18px minmax(0, 1fr); gap: 0 10px; }
+.vv-hora { font: 500 13px var(--mono, 'IBM Plex Mono', monospace); color: var(--ink2); text-align: right; padding-top: 12px; }
+.vv-eje { display: flex; flex-direction: column; align-items: center; }
+.vv-eje::after { content: ''; flex: 1; width: 1px; background: var(--rule); }
+.vv-pt { display: block; width: 10px; height: 10px; border-radius: 50%; margin-top: 15px; background: var(--ok); box-shadow: 0 0 0 3px rgba(61,219,180,.14); }
+.vv-pt.dew { background: var(--blue, #6AB7FF); box-shadow: 0 0 0 3px rgba(106,183,255,.14); }
+.vv-card { border: 1px solid var(--rule); border-radius: 14px; background: rgba(255,255,255,.02); padding: 10px 14px; margin-bottom: 10px; min-width: 0; }
+.vv-cab { display: flex; align-items: center; gap: 8px; }
+.vv-cab > b { font: 600 15px var(--head); flex: 1; }
+.vv-who { font-size: 12.5px; color: var(--ink3); }
+.vv-tag { font: 600 10.5px var(--mono, monospace); color: var(--ok); border: 1px solid rgba(61,219,180,.4); background: rgba(61,219,180,.08); border-radius: 6px; padding: 1px 6px; }
+.vv-tag.gris { color: var(--ink3); border-color: var(--rule); background: none; }
+.vv-viejo .vv-card { opacity: .5; }
+.vv-res { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; font-size: 13px; color: var(--ink2); }
+.vv-res b, .vv-row b { font-family: var(--mono, monospace); font-weight: 600; color: var(--ink); }
+b.vv-ama { color: var(--warn) !important; } b.vv-rojo { color: var(--bad) !important; }
+.vv-ver { margin-top: 8px; }
+.vv-det { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px 22px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.vv-grp .k-lbl { display: block; margin-bottom: 2px; }
+.vv-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink2); }
+.vv-grp .vv-row:first-of-type { border-top: 0; }
+.vv-av { margin: 8px 0 0; }
+.vv-avh { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.vv-avh b { font: 600 12.5px var(--mono, monospace); color: var(--ink2); } .vv-avh b.ok { color: var(--ok); }
+.vv-bar { height: 5px; border-radius: 3px; background: rgba(148,178,194,.14); margin-top: 5px; overflow: hidden; }
+.vv-bar i { display: block; height: 100%; background: var(--ok); } .vv-bar i.dew { background: var(--blue, #6AB7FF); }
+.pclado > div + div { margin-top: 0; }
+
 .ladeq { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--rule); }
 .ladeq:first-of-type { border-top: 0; }
 .ladt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -3196,9 +3233,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-24f';
+const APP_VER = '2026-12-24g';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612241130;
+const APP_FECHA = 202612241200;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4582,7 +4619,7 @@ function xlUltima(sc) {
   return 'Última lectura: ' + dia + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
 /* ---------- Tendencias (solo en la compu): TurboExpander, tanques y recompresores en el tiempo ---------- */
-let PC_TAB = ['tend', 'nov'].includes(lsGet('kti_pctab', 'excel')) ? lsGet('kti_pctab', 'excel') : 'excel';
+let PC_TAB = ['tend', 'nov', 'vivo'].includes(lsGet('kti_pctab', 'excel')) ? lsGet('kti_pctab', 'excel') : 'excel';
 const TEND = { per: lsGet('kti_tend_per', '7d'), lect: null, cargando: false, error: '', turboVar: lsGet('kti_tend_turbo', 'rpm'), tank: null, ts: 0 };
 // todas las planillas de KTI y DEW POINT (la lectura de la base es la misma: no suma consultas)
 const TEND_IDS = [...new Set(['rc4', 'rc7', 'rc8', 'rc9', 'turbo', 'tanques', ...SECCIONES.flatMap(x => x.ids)])];
@@ -4627,10 +4664,121 @@ function tendExplorador() {
 const TEND_PER = [['24h', '24 h'], ['7d', '7 días'], ['30d', '30 días'], ['mes', 'Mes']];
 // temperatura de descarga que se sigue en cada reco (el RC#9 tiene otra planilla)
 const TEND_RC = [['rc4', 'RC#4', 't_d_der'], ['rc7', 'RC#7', 't_d_der'], ['rc8', 'RC#8', 't_d_der'], ['rc9', 'RC#9', 't_d1']];
+/* ---------- En vivo (solo en la compu): lo que se va guardando en el turno, en orden de hora ----------
+   Usa las mismas lecturas que ya escucha la solapa Excel: no gasta lecturas extra de la base. */
+const VIVO = { planta: lsGet('kti_vivo_planta', 'todo'), turno: 'act', abiertos: new Set(), ts: 0 };
+function vivoRango() {
+  const ini = turnoIni();
+  if (VIVO.turno === 'act') return { desde: stampOf(ini).fecha, hasta: '9999', ini };
+  const ant = new Date(ini.getTime() - 12 * 3600e3);
+  return { desde: stampOf(ant).fecha, hasta: stampOf(ini).fecha, ini: ant };
+}
+const plantaDeHoja = id => plantaDe(seccionDe(id));
+// valores cargados de una lectura, listos para mostrar: { g: grupo, l, v, c: '' | 'ama' | 'rojo' }
+function vivoItems(x) {
+  const sh = BY[x.sheetId]; if (!sh || !sh.groups) return [];
+  let v = null; try { const st = JSON.parse(x.estado); v = st && st.v && st.v[x.sheetId]; } catch (e) {}
+  if (!v) return [];
+  const out = [], hay = a => a !== undefined && a !== null && String(a).trim() !== '';
+  for (const g of sh.groups) for (const f of (g.f || [])) {
+    const l = nombreCampo(f), it = { g: g.t || '', l, v: '', c: '' };
+    if (f.t === 'n') {
+      const a = v[f.k]; if (!hay(a)) continue;
+      it.v = String(a).replace('.', ',') + (f.u ? ' ' + f.u : '');
+      const n = toNum(a);
+      if (n != null && f.lim != null) it.c = n >= f.lim ? 'rojo' : n >= f.lim - TANQ_AVISO ? 'ama' : '';
+      if (n != null && f.max != null && n > f.max) it.c = 'rojo';
+    } else if (f.t === 's') {
+      const a = v[f.k]; if (!hay(a)) continue;
+      it.v = String(a) + (f.pk && hay(v[f.pk]) ? ' (' + v[f.pk] + ' %)' : '');
+      if (/^(Bajo|No|Fuera de servicio|Lleno)$/i.test(a)) it.c = 'rojo'; else if (/^(SAT|Medio|Reserva)$/i.test(a)) it.c = 'ama';
+    } else if (f.t === 'b') {
+      if (v[f.k] === true) it.v = 'Sí'; else if (v[f.k] === false) it.v = 'No'; else continue;
+    } else if (f.t === 'a') {
+      if (!hay(v[f.k])) continue; it.v = String(v[f.k]);
+    } else if (f.t === 'v') {
+      const p = v[f.vk], lt = v[f.k]; if (!hay(p) && !hay(lt)) continue;
+      it.v = [hay(p) ? 'visor ' + p + ' %' : '', hay(lt) ? 'cargó ' + lt + ' L' : ''].filter(Boolean).join(' · ');
+    } else if (f.t === 'c') {
+      const a = v[f.k], b = v[f.k2]; if (!hay(a) && !hay(b)) continue;
+      it.v = (hay(a) ? a : '—') + ' → ' + (hay(b) ? b : '—') + ' cm';
+    } else continue;
+    out.push(it);
+  }
+  return out;
+}
+function vivoLecturas() {
+  const r = vivoRango(), corregidas = new Set(XL_ENV.filter(x => x.corrige).map(x => x.corrige));
+  return XL_ENV.filter(x => BY[x.sheetId] && x.fecha >= r.desde && x.fecha < r.hasta)
+    .filter(x => VIVO.planta === 'todo' || plantaDeHoja(x.sheetId) === VIVO.planta)
+    .map(x => Object.assign({}, x, { corregida: corregidas.has(x.id) }))
+    .sort((a, b) => (b.fecha + String(b.ts).padStart(15, '0')).localeCompare(a.fecha + String(a.ts).padStart(15, '0')));
+}
+function vivoEvento(x) {
+  const its = vivoItems(x), dew = plantaDeHoja(x.sheetId) === 'dew', abierto = VIVO.abiertos.has(x.id);
+  const nuevo = !x.corregida && Date.now() - (x.ts || 0) < 10 * 60e3;
+  const marca = its.filter(i => i.c), resto = its.filter(i => !i.c);
+  const res = [...marca, ...resto].slice(0, 6);
+  // en el resumen: nombre corto, y con el grupo adelante si hay nombres repetidos (ej. tanques: TK 1 Nivel)
+  const corto = l => l.replace(/^\d+\s*·\s*/, '').replace(/\s*\((límite|Límite)[^)]*\)/, '');
+  const rep = new Set(), vis = new Set(); BY[x.sheetId].groups.forEach(g => (g.f || []).forEach(f => { const k = corto(nombreCampo(f)); if (vis.has(k)) rep.add(k); vis.add(k); }));
+  const val = i => h('span', { class: 'vv-it' }, (rep.has(corto(i.l)) && i.g ? i.g.replace(/\s*\(.*$/, '') + ' · ' : '') + corto(i.l) + ' ', h('b', { class: i.c ? 'vv-' + i.c : '' }, i.v));
+  let det = null;
+  if (abierto && its.length) {
+    const grupos = []; its.forEach(i => { let g = grupos.find(q => q.t === i.g); if (!g) grupos.push(g = { t: i.g, l: [] }); g.l.push(i); });
+    det = h('div', { class: 'vv-det' }, grupos.map(g => h('div', { class: 'vv-grp' }, g.t ? h('span', { class: 'k-lbl' }, g.t) : null,
+      g.l.map(i => h('div', { class: 'vv-row' }, h('span', null, i.l), h('b', { class: i.c ? 'vv-' + i.c : '' }, i.v))))));
+  }
+  return h('div', { class: 'vv-ev' + (x.corregida ? ' vv-viejo' : '') },
+    h('span', { class: 'vv-hora' }, fmtHora(x.fecha)),
+    h('span', { class: 'vv-eje' }, h('i', { class: 'vv-pt' + (dew ? ' dew' : '') })),
+    h('div', { class: 'vv-card' },
+      h('div', { class: 'vv-cab' }, h('b', null, BY[x.sheetId].title), x.corrige ? h('span', { class: 'vv-tag' }, 'corrección') : null,
+        x.corregida ? h('span', { class: 'vv-tag gris' }, 'corregida después') : nuevo ? h('span', { class: 'vv-tag' }, 'nuevo') : null,
+        h('span', { class: 'vv-who' }, x.operador || 'Sin nombre')),
+      its.length ? h('div', { class: 'vv-res' }, res.map(val), its.length > res.length && !abierto ? h('span', { class: 'vv-it' }, '+' + (its.length - res.length) + ' más') : null)
+        : h('div', { class: 'vv-res tmut' }, 'Sin valores para mostrar.'),
+      det,
+      its.length > res.length || abierto ? h('button', { type: 'button', class: 'btn small vv-ver', onclick: () => { abierto ? VIVO.abiertos.delete(x.id) : VIVO.abiertos.add(x.id); pintarVivo(); } }, abierto ? 'Ocultar' : 'Ver todos los datos (' + its.length + ')') : null));
+}
+function vivoPanel() {
+  const seg = (vals, cur, fn) => h('div', { class: 'tper', role: 'group' }, vals.map(([id, l]) => h('button', { type: 'button', class: cur === id ? 'on' : '', 'aria-pressed': String(cur === id), onclick: () => fn(id) }, l)));
+  const L = vivoLecturas(), r = vivoRango(), act = VIVO.turno === 'act';
+  const tt = (r.ini.getHours() === 7 ? 'turno día' : 'turno noche') + ' del ' + pad2(r.ini.getDate()) + '/' + pad2(r.ini.getMonth() + 1);
+  const head = h('div', { class: 'thead' }, h('div', null, h('h2', null, 'En vivo'),
+    h('p', { class: 'vv-sub' }, act ? h('span', { class: 'led' }) : null, (act ? 'Lo que se va guardando en el ' : 'Lo que se guardó en el ') + tt + (VIVO.ts ? ' · actualizado ' + (d => pad2(d.getHours()) + ':' + pad2(d.getMinutes()))(new Date(VIVO.ts)) : ''))),
+    h('div', { class: 'tacc' },
+      seg([['todo', 'Todo'], ['kti', 'KTI'], ['dew', 'DEW POINT']], VIVO.planta, id => { VIVO.planta = id; lsSet('kti_vivo_planta', id); pintarVivo(true); }),
+      seg([['act', 'Turno actual'], ['ant', 'Turno anterior']], VIVO.turno, id => { VIVO.turno = id; pintarVivo(true); })));
+  return h('section', { class: 'xlpanel vivopanel', id: 'vivoPanel' }, head,
+    !FB_OK ? h('p', { class: 'tmut' }, 'Sin conexión con la base.') : L.length ? h('div', { class: 'vv-lista' }, L.map(vivoEvento))
+      : h('p', { class: 'tmut vv-vacio' }, act ? 'Todavía no se guardó nada en este turno.' : 'No hay lecturas guardadas en el turno anterior.'));
+}
+// columna derecha: avance del turno por sección
+function vivoLado() {
+  const r = vivoRango(), act = VIVO.turno === 'act';
+  const hecho = id => XL_ENV.some(x => x.sheetId === id && x.fecha >= (act ? desdeDe(id) : r.desde) && x.fecha < r.hasta);
+  const plantas = PLANTAS.filter(p => VIVO.planta === 'todo' || p.id === VIVO.planta);
+  return h('aside', { class: 'pclado', id: 'vivoLado' }, plantas.map(p => h('div', null, h('span', { class: 'k-lbl' }, 'Avance · ' + p.nm),
+    p.secc.map(sid => SECC_BY[sid]).filter(x => x && (!act || programadaHoy(x))).map(x => {
+      const n = x.ids.filter(hecho).length, t = x.ids.length;
+      return h('div', { class: 'vv-av' }, h('div', { class: 'vv-avh' }, h('span', null, x.nm), h('b', { class: n === t ? 'ok' : '' }, n + '/' + t)),
+        h('div', { class: 'vv-bar' }, h('i', { class: p.id === 'dew' ? 'dew' : '', style: 'width:' + Math.round(100 * n / t) + '%' })));
+    }))));
+}
+function pintarVivo(todo) {
+  if (PC_TAB !== 'vivo' || esMovil()) return;
+  const a = document.getElementById('vivoPanel'), b = document.getElementById('vivoLado');
+  if (!a) return;
+  if (todo) return render(true);
+  a.replaceWith(vivoPanel()); if (b) b.replaceWith(vivoLado());
+}
+// pasa de turno solo (07 y 19) y refresca el "nuevo"
+setInterval(() => { if (PC_TAB === 'vivo' && !document.hidden) pintarVivo(); }, 60e3);
 function pcTabs() {
   const tab = (id, l) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(PC_TAB === id), class: 'pctab' + (PC_TAB === id ? ' on' : ''),
     onclick: () => { PC_TAB = id; lsSet('kti_pctab', id); if (id === 'tend') tendCargar(); render(true); } }, l);
-  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Excel'), tab('tend', 'Tendencias'), pcTabNov());
+  return h('div', { class: 'pctabs', role: 'tablist', 'aria-label': 'Secciones' }, tab('excel', 'Excel'), tab('vivo', 'En vivo'), tab('tend', 'Tendencias'), pcTabNov());
 }
 async function tendCargar(forzar) {
   if (TEND.cargando || !FB_OK) return;
@@ -4874,11 +5022,11 @@ function pcLayout(ver) {
   const d = new Date(), DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], hr = d.getHours();
   const cab = h('div', { class: 'pccab' }, h('div', null, h('span', { class: 'k-lbl' }, (hr >= 7 && hr < 19 ? 'Turno día' : 'Turno noche') + ' · ' + DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]),
     PC_TAB === 'excel' ? h('h2', null, 'Planillas del día') : null));
-  const cuerpo = PC_TAB === 'tend' ? [novBanner(), tendPanel()] : PC_TAB === 'nov' ? [novPanel()] : [novBanner(), pcKpis(), excelPanel()];
-  return h('div', { class: 'pcgrid' + (PC_TAB === 'excel' ? ' con-lado' : '') },
+  const cuerpo = PC_TAB === 'vivo' ? [novBanner(), vivoPanel()] : PC_TAB === 'tend' ? [novBanner(), tendPanel()] : PC_TAB === 'nov' ? [novPanel()] : [novBanner(), pcKpis(), excelPanel()];
+  return h('div', { class: 'pcgrid' + (PC_TAB === 'excel' || PC_TAB === 'vivo' ? ' con-lado' : '') },
     h('nav', { class: 'pcside' }, h('span', { class: 'k-lbl' }, 'Panel'), pcTabs(), h('span', { class: 'pcsp' }), ver),
     h('div', { class: 'pcmain' }, cab, cuerpo),
-    PC_TAB === 'excel' ? pcLado() : null);
+    PC_TAB === 'excel' ? pcLado() : PC_TAB === 'vivo' ? vivoLado() : null);
 }
 function excelCard() {
   const opts = [];
@@ -5228,7 +5376,7 @@ function xlIniciar() {
   xlUnsub = FDB.collection(KTI_COL).orderBy('clientTs', 'desc').limit(400).onSnapshot(snap => {
     XL_ENV = [];
     NOVS = [];
-    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, fecha: r.fechaPdf || '', operador: r.operador || '' });
+    snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, fecha: r.fechaPdf || '', operador: r.operador || '', estado: r.estado || '', corrige: r.corrige || null });
       else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, mediaBorrada: !!r.mediaBorrada, mediaKB: Number(r.mediaKB) || 0, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
@@ -5240,6 +5388,7 @@ function xlIniciar() {
     primera = false; antes = new Set([...XL_ENV.map(x => x.id), ...NOVS.map(x => x.id)]);
     pintarNov();
     pintarXL();
+    VIVO.ts = Date.now(); pintarVivo();
   }, e => console.error(e));
 }
 /* ---- Lo guardado en este turno por cualquier celular: si dos salen a cargar, cada uno ve lo que ya guardó el otro ---- */
