@@ -1294,16 +1294,18 @@ addSheet({ id: 'refrig', carpeta: 'REFRIGERANTE', grp: 'Refrigerante', title: 'R
 addSheet({ id: 'coal', carpeta: 'FILTROS', grp: 'Filtros coalescentes', title: 'Filtros coalescentes D95.0101A / B', fluid: 'gas', groups: COAL_GROUPS });
 addSheet({ id: 'airekti', carpeta: 'AIRE KTI', grp: 'Compresores de aire KTI', title: 'Compresores de aire KTI', fluid: 'steel', groups: AIREKTI_GROUPS });
 // DEW POINT: fosas (nivel en %) con sus bombas Wilden, y el bombón
+// Wilden: stand-by automático = en reposo, arranca sola cuando sube el nivel de la fosa
+const EST_WIL = ['En servicio', 'Stand-by automático', 'Fuera de servicio'];
 const FOSAS_GROUPS = [
-  { t: 'Fosa redonda', f: [num('fr_niv', 'Nivel', '%', { max: 100 }), tog('fr_wil', 'Bomba Wilden en servicio')] },
-  { t: 'Fosa cuadrada', f: [num('fc_niv', 'Nivel', '%', { max: 100 }), tog('fc_wil', 'Bomba Wilden en servicio')] },
+  { t: 'Fosa redonda', f: [num('fr_niv', 'Nivel', '%', { max: 100 }), opt('fr_wile', 'Bomba Wilden', EST_WIL)] },
+  { t: 'Fosa cuadrada', f: [num('fc_niv', 'Nivel', '%', { max: 100 }), opt('fc_wile', 'Bomba Wilden', EST_WIL)] },
   { t: 'Bombón', f: [tog('bombon', 'Bombón en servicio')] },
 ];
 addSheet({ id: 'fosas', carpeta: 'RECORRIDA', grp: 'Recorrida', title: 'Fosas', fluid: 'water', groups: FOSAS_GROUPS });
 // KTI: una fosa (nivel en %) con dos bombas Wilden, una en reserva
 const FOSAKTI_GROUPS = [
   { t: 'Fosa', f: [num('fk_niv', 'Nivel', '%', { max: 100 })] },
-  { t: 'Bombas Wilden (una en reserva)', f: [tog('fk_w1', 'Wilden N°1 en servicio'), tog('fk_w2', 'Wilden N°2 en servicio')] },
+  { t: 'Bombas Wilden', f: [opt('fk_w1e', 'Wilden N°1', EST_WIL), opt('fk_w2e', 'Wilden N°2', EST_WIL)] },
 ];
 addSheet({ id: 'fosakti', carpeta: 'FOSA KTI', grp: 'Fosa KTI', title: 'Fosa KTI', fluid: 'water', groups: FOSAKTI_GROUPS });
 // DEW POINT · RCI: registro semanal de la prueba de la red contra incendio PTG (planilla Fluxus Rev 00)
@@ -3233,9 +3235,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-24g';
+const APP_VER = '2026-12-24i';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612241200;
+const APP_FECHA = 202612241430;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -4469,7 +4471,7 @@ function hojaRecorridaDia(wb, nombre, dia, lect) {
     ['aire', 'Compresores de aire K-501A / K-501B', [['K-501A · estado', 'k501a_est', 'e'], ['K-501A (h)', 'k501a_h'], ['K-501B · estado', 'k501b_est', 'e'], ['K-501B (h)', 'k501b_h']], '#,##0'],
     ['taus', 'TK australiano · nivel, ingreso de agua y recirculación', [['Lado sur (%)', 'taus_sur', 'n2'], ['Válvula ingreso sur', 'taus_vsur', 'v'], ['Ingresa agua sur', 'taus_asur', 'o'], ['Recirculación sur (apertura)', 'taus_rsur', 'o'], ['Lado norte (%)', 'taus_norte', 'n2'], ['Válvula ingreso norte', 'taus_vnorte', 'v'], ['Ingresa agua norte', 'taus_anorte', 'o'], ['Recirculación norte (apertura)', 'taus_rnorte', 'o']], '0.#"%"'],
     ['v300', 'V-300 · glicol nuevo', [['Nivel (L)', 'v300_l']], '#,##0" L"'],
-    ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wil', 'b', 'Disponible'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wil', 'b', 'Disponible'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
+    ['fosas', 'Fosas', [['Fosa redonda (%)', 'fr_niv'], ['Wilden redonda', 'fr_wile', 'w', 'fr_wil'], ['Fosa cuadrada (%)', 'fc_niv'], ['Wilden cuadrada', 'fc_wile', 'w', 'fc_wil'], ['Bombón', 'bombon', 'b', 'Disponible']], '0.#"%"'],
   ]);
 }
 // hoja de un día armada en bloques: una fila por lectura con hora, columnas y operador.
@@ -4495,7 +4497,7 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
       const x = l[i], rr = r + 2 + i, v = x ? x.v : {};
       ws.getRow(rr).height = 20;
       xs(ws, rr, 2, x ? fHoraNum(x.fecha) : null, { numFmt: 'hh:mm', font: { bold: true } });
-      cols.forEach(([, k, tipo, apagado], j) => {
+      cols.forEach(([, k, tipo, apagado, offViejo], j) => {
         if (tipo === 'b') { const on = x && v[k]; xs(ws, rr, 3 + j, x ? (on ? 'En servicio' : (apagado || 'Fuera de servicio')) : null, { font: { bold: true, size: 10, color: { argb: x ? (on ? 'FF1E7B34' : apagado ? 'FF7F6000' : 'FFC0392B') : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 't') { const t = x ? (v[k] || '') : null; if (t && t.length > 20) ws.getRow(rr).height = Math.max(ws.getRow(rr).height || 20, Math.min(110, 13 * Math.ceil(t.length / 18))); xs(ws, rr, 3 + j, t, { font: { size: 9 }, align: { horizontal: 'left', vertical: 'middle', wrapText: true } }); }
         else if (tipo === 'n2') xs(ws, rr, 3 + j, x ? xval(v[k]) : null, { numFmt: '0.##"%"' });
@@ -4507,6 +4509,11 @@ function hojaBloquesDia(wb, nombre, dia, lect, titulo, bloques) {
           // estado del compresor; las lecturas viejas tenían solo la casilla "en servicio" (sin marcar = reserva)
           const t = x ? (v[k] || (apagado && apagado in v ? (v[apagado] ? 'En servicio' : 'Reserva') : '—')) : null;
           xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'En servicio' ? 'FF1E7B34' : t === 'Reserva' ? 'FF7F6000' : t === 'Fuera de servicio' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } });
+        }
+        else if (tipo === 'w') {
+          // bomba Wilden; las lecturas viejas tenían solo la casilla "en servicio" (sin marcar = disponible)
+          const t = x ? (v[k] || (apagado && apagado in v ? (v[apagado] ? 'En servicio' : (offViejo || 'Disponible')) : '—')) : null;
+          xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'En servicio' ? 'FF1E7B34' : t === 'Stand-by automático' || t === 'Disponible' ? 'FF1E5C8C' : t === 'Reserva' ? 'FF7F6000' : t === 'Fuera de servicio' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle', wrapText: true } });
         }
         else if (tipo === 'k') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'OK' ? 'FF1E7B34' : t === 'Bajo' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
         else if (tipo === 'v') { const t = x ? (v[k] || '—') : null; xs(ws, rr, 3 + j, t, { font: { bold: true, size: 10, color: { argb: t === 'Abierta' ? 'FF1E7B34' : t === 'Cerrada' ? 'FFC0392B' : 'FF000000' } }, align: { horizontal: 'center', vertical: 'middle' } }); }
@@ -4595,7 +4602,7 @@ async function bajarExcel(sec) {
       else if (sec.id === 'pc1') hojaBloquesDia(wb, nom, dia, delDia, 'DESCARGA PC1 · KTI', [['pc1', 'Separador', [['Nivel del separador', 'pc1_liq', 'c'], ['Se purgó', 'pc1_purga', 's']], '@']]);
       else if (sec.id === 'coal') hojaBloquesDia(wb, nom, dia, delDia, 'FILTROS COALESCENTES · KTI', [['coal', 'Filtros coalescentes D95.0101A / B', [['D95.0101A · líquido', 'ca_liq', 'c'], ['D95.0101A · se drenó', 'ca_dren', 's'], ['D95.0101B · líquido', 'cb_liq', 'c'], ['D95.0101B · se drenó', 'cb_dren', 's']], '@']]);
       else if (sec.id === 'rci') hojaRCIdia(wb, nom, dia, delDia);
-      else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1', 'b', 'Reserva'], ['Wilden N°2', 'fk_w2', 'b', 'Reserva']], '0.#"%"']]);
+      else if (sec.id === 'fosakti') hojaBloquesDia(wb, nom, dia, delDia, 'FOSA · KTI', [['fosakti', 'Fosa KTI', [['Nivel (%)', 'fk_niv'], ['Wilden N°1', 'fk_w1e', 'w', 'fk_w1', 'Reserva'], ['Wilden N°2', 'fk_w2e', 'w', 'fk_w2', 'Reserva']], '0.#"%"']]);
     }
     if (sec.id === 'aceite') hojaCubicacion(wb);
     // abrir en el día de hoy (o el último con lecturas)
