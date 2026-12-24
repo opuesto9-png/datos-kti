@@ -820,6 +820,10 @@ body.inicio .pfoto::after { content: ""; position: absolute; inset: 0; backgroun
 .xlmkt { font-size: 11.5px; color: var(--ink3); margin-left: 4px; }
 .xlmkt.ok { color: var(--ok); font-weight: 600; }
 .xlfila.completo .xlnm > i { box-shadow: 0 0 10px var(--ok); }
+
+.btn.danger-soft { color: #FF8A80; border-color: rgba(255,107,94,.45); background: rgba(255,107,94,.06); }
+.btn.danger-soft:hover { border-color: rgba(255,107,94,.7); }
+.novborr { font-size: 12.5px; font-style: italic; margin: 2px 0 8px; }
 </style>
 </head>
 <body>
@@ -3168,9 +3172,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-23d';
+const APP_VER = '2026-12-24a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612231600;
+const APP_FECHA = 202612240900;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -5072,6 +5076,37 @@ function novVerFoto(x, f, i) {
         h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Cerrar'))));
   document.body.append(o);
 }
+// baja todo lo de una novedad: las fotos (JPG) y el video como GIF
+async function novBajarTodo(x) {
+  const r = await novFotos(x);
+  r.fotos.forEach((f, i) => setTimeout(() => novBajarFoto(x, f, i), 300 * i));
+  if (r.frames.length) setTimeout(() => novBajarGif(x, r.frames), 300 * r.fotos.length + 200);
+  if (!r.fotos.length && !r.frames.length) toast('Todavía no llegaron las fotos o el video.');
+}
+// borra de la base las fotos y videos de una o varias novedades (el texto de la novedad queda)
+async function novBorrarMedios(lista) {
+  const nf = lista.reduce((t, x) => t + (x.nFotos || 0), 0), nc = lista.filter(x => x.clip).length;
+  const que = [nf ? nf + (nf === 1 ? ' foto' : ' fotos') : '', nc ? nc + (nc === 1 ? ' video' : ' videos') : ''].filter(Boolean).join(' y ');
+  const r = await ask(lista.length === 1 ? 'Borrar fotos y video' : 'Borrar todas las fotos y videos',
+    'Se van a borrar de la base ' + que + (lista.length > 1 ? ' de ' + lista.length + ' novedades' : '') + '. El texto de la novedad queda. Asegurate de haberlas bajado antes: no se pueden recuperar.',
+    [{ id: 'no', label: 'Cancelar' }, { id: 'si', label: 'Borrar', kind: 'danger' }]);
+  if (r !== 'si') return;
+  busy(true, 'Borrando…');
+  let ok = 0, mal = 0;
+  for (const x of lista) {
+    try {
+      const sn = await FDB.collection(KTI_FOTOS).where('envio', '==', x.id).get();
+      const b = FDB.batch();
+      sn.forEach(d => b.delete(d.ref));
+      b.update(FDB.collection(KTI_COL).doc(x.id), { nFotos: 0, clip: null, mediaBorrada: true, mediaBorradaTs: Date.now(), mediaBorradaPor: (S.operador || '').trim() });
+      await Promise.race([b.commit(), new Promise((_, j) => setTimeout(() => j({ code: 'timeout' }), 15000))]);
+      NOV_FOTOS.delete(x.id); x.nFotos = 0; x.clip = null; x.mediaBorrada = true; ok++;
+    } catch (e) { console.error(e); mal++; }
+  }
+  busy(false);
+  const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel());
+  toast(mal ? (ok ? 'Se borraron ' + ok + ', pero ' + mal + ' no se pudieron borrar (sin señal o sin permiso en la base).' : 'No se pudo borrar: sin señal o la base no da permiso para borrar.') : 'Listo: se liberó el espacio.');
+}
 function novPanel() {
   const vis = novVisto();
   const nArch = NOVS.filter(x => x.arch).length;
@@ -5085,6 +5120,8 @@ function novPanel() {
   return h('section', { class: 'xlpanel novpanel', id: 'novPanel' },
     h('div', { class: 'xlph' }, h('div', null, h('h2', null, NOV_VER_ARCH ? 'Novedades archivadas' : 'Novedades'), h('p', null, NOV_VER_ARCH ? 'Las que se limpiaron. Podés recuperar cualquiera.' : 'Lo que pasan los operadores desde los celulares, lo más nuevo arriba.')),
       h('div', { class: 'novacc' },
+        (() => { const cm = novActivas().concat(NOVS.filter(x => x.arch)).filter((x, i, a) => (x.nFotos || x.clip) && a.findIndex(y => y.id === x.id) === i);
+          return cm.length ? h('button', { type: 'button', class: 'btn small danger-soft', onclick: () => novBorrarMedios(cm) }, 'Borrar todas las fotos y videos (' + cm.length + ')') : null; })(),
         !NOV_VER_ARCH && l.length ? h('button', { type: 'button', class: 'btn small', onclick: novLimpiarTodo }, NOV_FILTRO ? 'Limpiar ' + NOV_FILTRO : 'Limpiar todo') : null,
         nArch || NOV_VER_ARCH ? h('button', { type: 'button', class: 'btn small', onclick: () => { NOV_VER_ARCH = !NOV_VER_ARCH; const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel()); } }, NOV_VER_ARCH ? '← Volver a las actuales' : 'Ver archivadas (' + nArch + ')') : null)),
     filtros,
@@ -5094,8 +5131,11 @@ function novPanel() {
         h('div', { class: 'novhd' }, h('span', { class: 'novresp-tag r' + NOV_RESP.indexOf(x.resp) }, x.resp), h('b', null, x.area), critTag(x), x.ts > vis ? h('span', { class: 'sbadge borr' }, 'NUEVA') : null,
           h('span', { class: 'novmeta' }, pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (x.operador ? ' · ' + x.operador : ''))),
         h('p', { class: 'novtexto' }, x.texto),
-        x.nFotos || x.clip ? novFotosEl(x) : null,
-        h('div', { class: 'novpie' }, h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
+        x.nFotos || x.clip ? novFotosEl(x) : x.mediaBorrada ? h('p', { class: 'tmut novborr' }, 'Fotos / video borrados de la base (ya se habían bajado).') : null,
+        h('div', { class: 'novpie' },
+          x.nFotos || x.clip ? h('button', { type: 'button', class: 'btn small', onclick: () => novBajarTodo(x) }, 'Bajar ' + (x.nFotos && x.clip ? 'fotos y video' : x.clip ? 'video (GIF)' : x.nFotos === 1 ? 'foto' : 'fotos')) : null,
+          x.nFotos || x.clip ? h('button', { type: 'button', class: 'btn small danger-soft', onclick: () => novBorrarMedios([x]) }, 'Borrar ' + (x.nFotos && x.clip ? 'fotos y video' : x.clip ? 'video' : x.nFotos === 1 ? 'foto' : 'fotos')) : null,
+          h('button', { type: 'button', class: 'link', onclick: () => novArchivar([x.id], !x.arch) }, x.arch ? 'Recuperar' : 'Archivar (ya se vio)')));
     }) : h('p', { class: 'tmut' }, NOV_VER_ARCH ? 'No hay novedades archivadas' + (NOV_FILTRO ? ' para ' + NOV_FILTRO : '') + '.' : NOV_FILTRO ? 'No hay novedades para ' + NOV_FILTRO + '.' : 'Todavía no hay novedades.'));
 }
 function actualizarBadge() {
@@ -5142,7 +5182,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, fecha: r.fechaPdf || '', operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, mediaBorrada: !!r.mediaBorrada, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
