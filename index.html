@@ -824,6 +824,18 @@ body.inicio .pfoto::after { content: ""; position: absolute; inset: 0; backgroun
 .btn.danger-soft { color: #FF8A80; border-color: rgba(255,107,94,.45); background: rgba(255,107,94,.06); }
 .btn.danger-soft:hover { border-color: rgba(255,107,94,.7); }
 .novborr { font-size: 12.5px; font-style: italic; margin: 2px 0 8px; }
+
+/* espacio de fotos y videos en la base */
+.novesp { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--rule); background: rgba(255,255,255,.02); }
+.novesp-t { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--ink2); }
+.novesp-t b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+.novesp-bar { display: block; height: 6px; border-radius: 3px; background: rgba(148,178,194,.14); overflow: hidden; }
+.novesp-bar i { display: block; height: 100%; background: var(--ok); border-radius: 3px; }
+.novesp.amb .novesp-bar i { background: var(--warn); } .novesp.red .novesp-bar i { background: var(--bad); }
+.novesp small { font-size: 12px; color: var(--ink3); }
+.novesp.chico { margin: 12px 0 0; padding: 8px 10px; font-size: 12px; color: var(--ink3); }
+.novesp.chico b { font-family: var(--mono); color: var(--ink2); }
+.novesp.chico.amb b { color: var(--warn); } .novesp.chico.red b { color: var(--bad); }
 </style>
 </head>
 <body>
@@ -3172,9 +3184,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-24a';
+const APP_VER = '2026-12-24b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612240900;
+const APP_FECHA = 202612240930;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3552,7 +3564,7 @@ function novedadDialogo() {
     let ref, p;
     try {
       ref = FDB.collection(KTI_COL).doc();
-      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', nFotos: FOT.length, clip: CLIP ? { n: CLIP.frames.length, fps: CLIP.fps, w: CLIP.w, h: CLIP.h, partes: clipPartes(CLIP).length } : null, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
+      p = ref.set({ tipo: 'aviso', texto: t, area: sel.value, resp: rsel.value, crit: csel.value, urgente: csel.value === 'urgente', nFotos: FOT.length, mediaKB: Math.round((FOT.reduce((t, f) => t + f.d.length, 0) + (CLIP ? CLIP.frames.join('').length : 0)) / 1024), clip: CLIP ? { n: CLIP.frames.length, fps: CLIP.fps, w: CLIP.w, h: CLIP.h, partes: clipPartes(CLIP).length } : null, operador: (S.operador || '').trim(), legajo: (S.legajo || '').trim(), clientTs: Date.now(), creado: firebase.firestore.FieldValue.serverTimestamp(), movil: esMovil() });
       ENVIOS[ref.id] = p;
       // las fotos van aparte: si alguna falla, la novedad igual llega
       var pf = FOT.map((f, i) => FDB.collection(KTI_FOTOS).doc(ref.id + '_' + i).set({ envio: ref.id, i, d: f.d, w: f.w || 0, h: f.h || 0, aviso: true }));
@@ -4837,7 +4849,7 @@ function pcLado() {
       h('small', null, (x.operador ? x.operador + ' · ' : '') + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()))); });
   return h('aside', { class: 'pclado', id: 'pcLado' },
     h('div', null, h('span', { class: 'k-lbl' }, 'Equipos'), EQUIPOS === null ? h('p', { class: 'tmut' }, 'Cargando…') : eqs.length ? eqs : h('p', { class: 'tmut' }, 'Ninguno en los últimos 7 días.')),
-    h('div', null, h('span', { class: 'k-lbl' }, 'Últimas novedades'), nv.length ? nv : h('p', { class: 'tmut' }, 'Sin novedades.')));
+    h('div', null, h('span', { class: 'k-lbl' }, 'Últimas novedades'), nv.length ? nv : h('p', { class: 'tmut' }, 'Sin novedades.'), novEspacioEl(true)));
 }
 function pintarLado() { const el = document.getElementById('pcLado'); if (el) el.replaceWith(pcLado()); }
 // pantalla de la compu: menú a la izquierda, contenido y columna de equipos/novedades
@@ -5076,6 +5088,24 @@ function novVerFoto(x, f, i) {
         h('button', { class: 'btn primary', type: 'button', onclick: close }, 'Cerrar'))));
   document.body.append(o);
 }
+// espacio que ocupan en la base las fotos y videos que todavía no se borraron
+// (las novedades nuevas traen su tamaño; para las anteriores se estima: ~200 KB por foto, ~500 KB por video)
+function novEspacio() {
+  const l = NOVS.filter(x => x.nFotos || x.clip);
+  const kb = l.reduce((t, x) => t + (x.mediaKB || (x.nFotos || 0) * 200 + (x.clip ? 500 : 0)), 0);
+  return { n: l.length, kb, lista: l };
+}
+const fmtMB = kb => kb >= 1024 ? (kb / 1024).toLocaleString('es-AR', { maximumFractionDigits: kb >= 10240 ? 0 : 1 }) + ' MB' : Math.round(kb) + ' KB';
+function novEspacioEl(chico) {
+  const e = novEspacio(), pct = Math.min(100, e.kb / (1024 * 1024) * 100);
+  const nivel = e.kb > 300 * 1024 ? 'red' : e.kb > 100 * 1024 ? 'amb' : '';
+  if (chico) return h('div', { class: 'novesp chico ' + nivel, title: 'Fotos y videos guardados en la base (límite total del plan gratis: 1 GB)' },
+    h('span', null, 'Fotos y videos en la base: ', h('b', null, e.n ? fmtMB(e.kb) : 'nada')), e.n ? h('small', null, ' · ' + e.n + (e.n === 1 ? ' novedad' : ' novedades')) : null);
+  return h('div', { class: 'novesp ' + nivel, role: 'status' },
+    h('div', { class: 'novesp-t' }, h('span', null, 'Fotos y videos en la base'), h('b', null, e.n ? fmtMB(e.kb) + ' · ' + e.n + (e.n === 1 ? ' novedad' : ' novedades') : 'Nada guardado: espacio libre')),
+    h('span', { class: 'novesp-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + Math.max(e.n ? 0.6 : 0, pct).toFixed(2) + '%' })),
+    h('small', null, 'De 1 GB del plan gratis de Firebase (compartido con Pozos). ' + (e.n ? 'Bajá las fotos y borralas cuando ya armaste el correo.' : '')));
+}
 // baja todo lo de una novedad: las fotos (JPG) y el video como GIF
 async function novBajarTodo(x) {
   const r = await novFotos(x);
@@ -5124,7 +5154,7 @@ function novPanel() {
           return cm.length ? h('button', { type: 'button', class: 'btn small danger-soft', onclick: () => novBorrarMedios(cm) }, 'Borrar todas las fotos y videos (' + cm.length + ')') : null; })(),
         !NOV_VER_ARCH && l.length ? h('button', { type: 'button', class: 'btn small', onclick: novLimpiarTodo }, NOV_FILTRO ? 'Limpiar ' + NOV_FILTRO : 'Limpiar todo') : null,
         nArch || NOV_VER_ARCH ? h('button', { type: 'button', class: 'btn small', onclick: () => { NOV_VER_ARCH = !NOV_VER_ARCH; const p = document.getElementById('novPanel'); if (p) p.replaceWith(novPanel()); } }, NOV_VER_ARCH ? '← Volver a las actuales' : 'Ver archivadas (' + nArch + ')') : null)),
-    filtros,
+    novEspacioEl(), filtros,
     l.length ? l.map(x => {
       const d = new Date(x.ts);
       return h('article', { class: 'novcard' + (critDe(x) ? ' crit-' + critDe(x) : '') + (x.urgente ? ' urg' : '') + (x.ts > vis ? ' nueva' : '') },
@@ -5182,7 +5212,7 @@ function xlIniciar() {
     XL_ENV = [];
     NOVS = [];
     snap.forEach(d => { const r = d.data(); if (r.tipo === 'planilla') XL_ENV.push({ id: d.id, sheetId: r.sheetId, ts: r.clientTs || 0, fecha: r.fechaPdf || '', operador: r.operador || '' });
-      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, mediaBorrada: !!r.mediaBorrada, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
+      else if (r.tipo === 'aviso') NOVS.push({ id: d.id, arch: !!r.archivada || NOV_OCULTAS.has(d.id), ts: r.clientTs || 0, texto: String(r.texto || ''), area: String(r.area || 'General'), resp: String(r.resp || 'Sin asignar'), urgente: !!r.urgente || r.crit === 'urgente', crit: ['medio', 'alto', 'urgente'].includes(r.crit) ? r.crit : (r.urgente ? 'urgente' : ''), nFotos: Number(r.nFotos) || 0, clip: r.clip && r.clip.n ? r.clip : null, mediaBorrada: !!r.mediaBorrada, mediaKB: Number(r.mediaKB) || 0, legajo: String(r.legajo || ''), operador: String(r.operador || '') }); });
     if (!primera) {
       const nuevas = XL_ENV.filter(x => !antes.has(x.id) && XL_SECC.some(sc => sc.ids.includes(x.sheetId)));
       if (nuevas.length) avisarNuevas(nuevas);
