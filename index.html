@@ -264,6 +264,9 @@ select.txt { appearance: auto; }
 .dt { display: flex; gap: 8px; }
 .dt .txt { flex: 1; min-width: 0; }
 .hint { margin: 12px 2px 0; color: var(--ink2); font-size: 15px; }
+.tkinv { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.tkinv .btn { flex: none; width: auto; padding: 0 14px; }
+.tkinv .btn[aria-pressed="true"] { border-color: var(--ok); color: var(--ok); }
 
 /* Índice */
 .idx-group { margin: 24px 0 0; }
@@ -1157,6 +1160,7 @@ const TANQUES = [
 const TANQ_LIM = { 1: 258, 2: 258, 3: 258, 4: 318, 5: 316, 6: 316, 7: 340 }, TANQ_AVISO = 15;
 // orden de carga en el celu (recorrida): TK1, TK2, TK3, TK5, TK6, TK4 y el TK7 al final
 const ORDEN_TANQ = [1, 2, 3, 5, 6, 4, 7];
+const TANQ_ULT = (TANQUES.find(t => t[0] === 7) || [])[1];
 const TANQ_GROUPS = ORDEN_TANQ.map(n => TANQUES.find(t => t[0] === n)).map(([i, name]) => ({ t: name, pcols: 4, f: [
   tog('t' + i + '_carga', 'En carga'),
   num('t' + i + '_niv', 'Nivel (límite ' + TANQ_LIM[i] + ' cm)', 'cm', { lim: TANQ_LIM[i] }),
@@ -2673,7 +2677,16 @@ function groupEl(sh, g) {
 function formView(sh) {
   const out = [];
   if (LAST[sh.id]) out.push(h('p', { class: 'hint', style: 'margin:0 2px 12px' }, 'Los números en gris son la lectura anterior (' + fmtFecha(LASTDATE[sh.id]) + ').'));
-  sh.groups.forEach(g => out.push(groupEl(sh, g)));
+  let grupos = sh.groups;
+  // tanques: el recorrido se puede hacer al revés (TK4 → TK1); el TK7 queda siempre al final
+  if (sh.id === 'tanques') {
+    const inv = lsGet('kti_tanq_inv', '') === '1';
+    if (inv) grupos = [...grupos.filter(g => g.t !== TANQ_ULT).reverse(), ...grupos.filter(g => g.t === TANQ_ULT)];
+    out.push(h('div', { class: 'tkinv' },
+      h('button', { type: 'button', class: 'btn small', 'aria-pressed': String(inv), onclick: () => { lsSet('kti_tanq_inv', inv ? '' : '1'); render(true); } },
+        '⇅ Invertir')));
+  }
+  grupos.forEach(g => out.push(groupEl(sh, g)));
   if (sh.photos) out.push(h('section', { class: 'grp' }, h('h3', null, 'Fotografías (máximo ' + sh.photos.max + ')'), photoEl(S[sh.photos.key], sh.photos.max)));
   out.push(navEl(sh));
   return [h('div', { class: 'f-' + sh.fluid }, out)];
@@ -3235,9 +3248,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-24i';
+const APP_VER = '2026-12-30b';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612241430;
+const APP_FECHA = 202612300615;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
