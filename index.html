@@ -3251,9 +3251,9 @@ function suBarra() {
 }
 let PRINCIPAL = lsGet('kti_principal', '') === '1';
 // Aviso de versión nueva: compara esta versión con la publicada
-const APP_VER = '2026-12-30d';
+const APP_VER = '2027-01-01a';
 // fecha y hora de esta versión (AAAAMMDDhhmm): se muestra en el inicio y cada equipo la informa, para ver quién quedó con una vieja
-const APP_FECHA = 202612302215;
+const APP_FECHA = 202701010630;
 function verFecha(v) { const t = String(v || ''); return t.length === 12 ? t.slice(6, 8) + '/' + t.slice(4, 6) + '/' + t.slice(0, 4) + ' ' + t.slice(8, 10) + ':' + t.slice(10, 12) : ''; }
 // Igual que Pozos: si en GitHub hay una versión más nueva, aparece un cartel a pantalla completa con
 // un solo botón "Actualizar". Lo cargado no se pierde (queda guardado en el dispositivo).
@@ -3805,7 +3805,12 @@ function cargarExcelJS() {
   }));
 }
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-let XL_MES = (() => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); })();
+const mesActual = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+let XL_MES = mesActual(), XL_MES_AUTO = true;
+// si la compu queda abierta de un mes para el otro (ej. 31/12 → 1/1), el Excel pasa solo al mes nuevo,
+// salvo que alguien haya elegido a mano otro mes
+function xlMesAlDia() { if (XL_MES_AUTO && XL_MES !== mesActual()) { XL_MES = mesActual(); return true; } return false; }
+const xlElegirMes = v => { XL_MES = v || XL_MES; XL_MES_AUTO = XL_MES === mesActual(); };
 const mesTxt = m => m ? MESES[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4) : 'todo';
 function minDif(a, b) { return Math.abs(new Date(b) - new Date(a)) / 60000; }
 const fDate = f => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(f || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
@@ -4593,6 +4598,7 @@ const XL_SECC = [
 ];
 async function bajarExcel(sec) {
   if (!FB_OK) return toast('Sin conexión con el guardado compartido. Revisá internet.');
+  if (xlMesAlDia()) render(true);
   busy(true, 'Armando el Excel de ' + sec.label + '…');
   try {
     const [ExcelJS, lect] = await Promise.all([cargarExcelJS(), lecturasDe(sec.ids, sec.id === 'turbo' ? '' : XL_MES, sec.id === 'turbo' ? new Date(+XL_MES.slice(0, 4), +XL_MES.slice(5, 7) - 1, 1).getTime() : 0)]);
@@ -4797,7 +4803,7 @@ function pintarVivo(todo) {
   a.replaceWith(vivoPanel()); if (b) b.replaceWith(vivoLado());
 }
 // pasa de turno solo (07 y 19) y refresca el "nuevo"
-setInterval(() => { if (PC_TAB === 'vivo' && !document.hidden) pintarVivo(); }, 60e3);
+setInterval(() => { if (esMovil() || document.hidden) return; if (xlMesAlDia()) render(true); else if (PC_TAB === 'vivo') pintarVivo(); }, 60e3);
 function pcTabs() {
   const tab = (id, l) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(PC_TAB === id), class: 'pctab' + (PC_TAB === id ? ' on' : ''),
     onclick: () => { PC_TAB = id; lsSet('kti_pctab', id); if (id === 'tend') tendCargar(); render(true); } }, l);
@@ -4957,8 +4963,8 @@ function excelPanel() {
   const opts = [];
   const d = new Date();
   for (let i = 0; i < 13; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), m = x.getFullYear() + '-' + pad2(x.getMonth() + 1); opts.push(h('option', { value: m }, MESES[x.getMonth()][0].toUpperCase() + MESES[x.getMonth()].slice(1) + ' ' + x.getFullYear())); }
-  const sel = h('select', { class: 'txt xlmes', 'aria-label': 'Mes', onchange: e => { XL_MES = e.target.value || XL_MES; } }, opts);
-  sel.value = XL_MES;
+  const sel = h('select', { class: 'txt xlmes', 'aria-label': 'Mes', onchange: e => xlElegirMes(e.target.value) }, opts);
+  xlMesAlDia(); sel.value = XL_MES;
   const grupos = PLANTAS.map(p => {
     const scs = p.secc.map(id => XL_SECC.find(x => x.id === id)).filter(Boolean);
     return h('div', { class: 'xltabla pt-' + p.id },
@@ -5055,8 +5061,8 @@ function excelCard() {
   const opts = [];
   const d = new Date();
   for (let i = 0; i < 13; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1), m = x.getFullYear() + '-' + pad2(x.getMonth() + 1); opts.push(h('option', { value: m }, MESES[x.getMonth()][0].toUpperCase() + MESES[x.getMonth()].slice(1) + ' ' + x.getFullYear())); }
-  const sel = h('select', { class: 'txt xlmes', 'aria-label': 'Mes', onchange: e => { XL_MES = e.target.value || XL_MES; } }, opts);
-  sel.value = XL_MES;
+  const sel = h('select', { class: 'txt xlmes', 'aria-label': 'Mes', onchange: e => xlElegirMes(e.target.value) }, opts);
+  xlMesAlDia(); sel.value = XL_MES;
   return h('section', { class: 'xlcard' },
     h('div', { class: 'xlh' }, h('h2', null, 'Planillas en Excel'), sel),
     h('div', { class: 'xlbtns' }, XL_SECC.map(sc => { const n = xlNuevos(sc); return h('button', { class: 'btn' + (n ? ' hay' : ''), type: 'button', 'data-sec': sc.id, onclick: () => bajarExcel(sc) }, sc.label, n ? h('span', { class: 'xlbadge', title: 'Lecturas nuevas sin bajar' }, n > 99 ? '99+' : String(n)) : null); })));
